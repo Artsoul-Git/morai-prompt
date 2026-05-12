@@ -1,1190 +1,785 @@
 (function () {
 
+  /* ---------- helpers ---------- */
   function H(t) {
     return '<header class="slide-header"><h2 class="slide-h2">' + t + '</h2></header>';
   }
 
+  /* プロンプトブロック（コピーボタン付き） */
+  function P(text) {
+    return '<div class="s-prompt-wrap"><pre class="s-prompt-box">' + text +
+      '</pre><button class="s-prompt-copy" onclick="copyPrompt(this)">コピー</button></div>';
+  }
+
+  /* コピー処理（グローバル公開） */
+  window.copyPrompt = function (btn) {
+    var box = btn.parentElement.querySelector('.s-prompt-box');
+    if (!box) return;
+    var txt = box.textContent;
+    var orig = btn.textContent;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(txt).then(function () {
+        btn.textContent = '✓ コピー済み';
+        setTimeout(function () { btn.textContent = orig; }, 1800);
+      }).catch(function () { fallbackCopy(box, btn, orig); });
+    } else {
+      fallbackCopy(box, btn, orig);
+    }
+    function fallbackCopy(el, b, o) {
+      var range = document.createRange();
+      range.selectNodeContents(el);
+      var sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(range);
+      try { document.execCommand('copy'); b.textContent = '✓ コピー済み'; setTimeout(function () { b.textContent = o; }, 1800); } catch (e) {}
+    }
+  };
+
+  /* チャット行ヘルパー */
+  function chatRow(side, avatar, text) {
+    return '<div class="s-chat-row ' + side + '">' +
+      '<div class="s-chat-avatar">' + avatar + '</div>' +
+      '<div class="s-chat-bubble">' + text + '</div>' +
+      '</div>';
+  }
+
+  /* ===================================================
+     OPENING
+     =================================================== */
+
   function slide01() {
-    return '<section class="slide slide-cover" data-section="cover" data-title="タイトル" data-notes="本日はお集まりいただきありがとうございます。今日は難しい話は一切しません。コピペとおしゃべりだけでAIを使い倒す方法を一緒に体験していきましょう。">' +
-      '<div class="slide-cover-bar"><div class="slide-cover-tag">有限会社アートソウル AI導入支援事業</div>' +
+    return '<section class="slide slide-cover" data-section="cover" data-title="タイトル" data-notes="本日はお集まりいただき、ありがとうございます。（少し間）今日は難しい話は一切ありません。コピペとおしゃべり、それだけでAIを使い倒す方法を一緒に体験していきましょう。最初から最後まで、スマホ一台でOKです。">' +
+      '<div class="slide-cover-bar"><div class="slide-cover-tag">有限会社アートソウル ｜ AI導入支援事業</div>' +
       '<h1 class="slide-cover-title">もらったプロンプトを<br>使い倒そう！</h1></div>' +
-      '<div class="slide-cover-body"><p class="slide-cover-sub">〜コピペとおしゃべりだけで、仕事が変わる〜</p>' +
-      '<div class="slide-cover-meta">2026.05 ｜ ひとやね AIふらっとラボ</div></div></section>';
+      '<div class="slide-cover-body">' +
+      '<p class="slide-cover-sub">〜コピペとおしゃべりだけで、仕事が変わる〜</p>' +
+      '<div class="slide-cover-meta">2026.05 ｜ ひとやね AIふらっとラボ</div>' +
+      '</div></section>';
   }
 
   function slide02() {
-    return '<section class="slide slide-impact" data-section="cover" data-title="今日のメッセージ" data-notes="今日この場で持ち帰っていただきたいメッセージはたったひとつ。コピペひとつで、あなたの仕事は変わります。">' +
+    return '<section class="slide slide-impact" data-section="cover" data-title="今日のメッセージ" data-notes="今日この場でひとつだけ持ち帰っていただきたいメッセージがあります。（少し間）コピペひとつで、仕事が変わる。大げさに聞こえるかもしれません。でも今日の終わりには、きっとそう実感していただけます。">' +
       '<div class="slide-content slide-content-center">' +
       '<div class="s-impact-tag">TODAY&#39;S MESSAGE</div>' +
-      '<p class="s-impact-main">コピペひとつで、<br>仕事が変わる。</p></div></section>';
+      '<p class="s-impact-main">コピペひとつで、<br>仕事が変わる。</p>' +
+      '</div></section>';
   }
 
   function slide03() {
-    return '<section class="slide" data-section="cover" data-title="今日のゴール" data-notes="今日のゴールは3つです。もらったプロンプトを実際に使ってみる、プロンプトへの苦手意識をなくす、そして次の一手が見えた状態で帰っていただくことです。">' +
-      H('今日のゴール') +
-      '<div class="slide-content"><ul class="s-list">' +
-      '<li class="s-list-callout">「もらったプロンプト」を今日、実際に使ってみる</li>' +
-      '<li class="s-list-arrow">プロンプトへの苦手意識・怖さをなくす</li>' +
-      '<li class="s-list-arrow">明日からの「次の一手」が見えた状態で帰る</li>' +
-      '</ul></div></section>';
+    return '<section class="slide" data-section="cover" data-title="こんな経験ありませんか？" data-notes="正直に手を挙げてみてください。プロンプトをもらったけど使い方がわからなくて放置している方。（少し間）ChatGPTに登録はしたけど、何を入力すればいいかわからない方。（少し間）こんな経験がある方、今日は安心してください。全部解決して帰っていただきます。">' +
+      H('こんな経験、ありませんか？') +
+      '<div class="slide-content">' +
+      '<div class="s-point-list">' +
+      '<div class="s-point-row"><div class="s-point-badge">1</div><div class="s-point-content"><div class="s-point-title">プロンプトをもらったけど、使い方がわからなくて放置している</div></div></div>' +
+      '<div class="s-point-row"><div class="s-point-badge">2</div><div class="s-point-content"><div class="s-point-title">ChatGPTに登録はしたけど、何を入力したらいいかわからない</div></div></div>' +
+      '<div class="s-point-row"><div class="s-point-badge">3</div><div class="s-point-content"><div class="s-point-title">AIって結局、自分の仕事には関係ない気がする…</div></div></div>' +
+      '</div>' +
+      '<div class="s-callout" style="margin-top:.5cqw">今日、この3つ <strong>全部</strong> 解決して帰っていただきます。</div>' +
+      '</div></section>';
   }
 
   function slide04() {
-    return '<section class="slide" data-section="cover" data-title="本日の流れ" data-notes="本日はこの4つの流れで進めます。基本の考え方、プロンプトの読み解き方、業務への実践、そしてライブデモとアクションプランです。">' +
-      H('本日の流れ') +
+    return '<section class="slide" data-section="cover" data-title="今日の流れ" data-notes="今日は4つのパートで進めます。最初にAIって何かを怖くないかたちで知っていただいて、次にプロンプトの読み解き方を学んで、3番目に実際にコピペ体験、最後にあなたの業種に合わせた使い方をお持ち帰りいただきます。">' +
+      H('今日の流れ（4ステップ）') +
       '<div class="slide-content"><div class="s-steps">' +
-      '<div class="s-step-row"><div class="s-step-num">①</div><div><div class="s-step-text"><strong>なぜ今プロンプトなのか</strong> — まず「怖くない」を実感する</div></div></div>' +
-      '<div class="s-step-row"><div class="s-step-num">②</div><div><div class="s-step-text"><strong>もらったプロンプトを読み解く</strong> — 構造を知ると使いやすくなる</div></div></div>' +
-      '<div class="s-step-row"><div class="s-step-num">③</div><div><div class="s-step-text"><strong>日常業務で使い倒す</strong> — 業種別の実例で具体化</div></div></div>' +
-      '<div class="s-step-row"><div class="s-step-num">④</div><div><div class="s-step-text"><strong>ライブデモ &amp; アクションプラン</strong> — 今日から動ける状態にする</div></div></div>' +
+      '<div class="s-step-row"><div class="s-step-num">①</div><div class="s-step-text"><strong>AIって何？ 怖くない理由</strong> — まず「難しくない」を実感する</div></div>' +
+      '<div class="s-step-row"><div class="s-step-num">②</div><div class="s-step-text"><strong>プロンプトを読み解く</strong> — 3要素を知るだけでスラスラわかる</div></div>' +
+      '<div class="s-step-row"><div class="s-step-num">③</div><div class="s-step-text"><strong>実際にコピペ体験！</strong> — 3種類のワークで今日から使えるように</div></div>' +
+      '<div class="s-step-row"><div class="s-step-num">④</div><div class="s-step-text"><strong>あなたの業種で使い倒す</strong> — 業種別のプロンプト例を持ち帰る</div></div>' +
       '</div></div></section>';
   }
 
-  /* --- PART 01 --- */
+  /* ===================================================
+     自己紹介（2分）
+     =================================================== */
 
   function slide05() {
-    return '<section class="slide slide-section" data-section="part1" data-title="PART 01" data-notes="">' +
-      '<div class="slide-content"><div class="s-section-accent-bar"></div>' +
-      '<div class="s-section-chapter">PART 01</div>' +
-      '<h1 class="s-section-title">なぜ今、プロンプトなのか</h1>' +
-      '<p class="s-section-lead">まず「怖くない」を実感しましょう</p></div></section>';
+    return '<section class="slide" data-section="intro" data-title="自己紹介①" data-notes="簡単に自己紹介させてください。上村桂右と申します。有限会社アートソウルという会社でAI導入支援をしています。難しいシステムを作るのではなく、今日みなさんにお伝えするような、コピペで使えるAI活用を中小企業に広める活動をしています。">' +
+      H('まず、自己紹介を少しだけ') +
+      '<div class="slide-content">' +
+      '<div class="s-point-list">' +
+      '<div class="s-point-row"><div class="s-point-badge" style="font-size:1.1cqw;padding:0 .4cqw">名前</div><div class="s-point-content"><div class="s-point-title">上村 桂右（うえむら けいすけ）</div><div class="s-point-desc">有限会社アートソウル ／ AI導入支援事業</div></div></div>' +
+      '<div class="s-point-row"><div class="s-point-badge" style="font-size:1.1cqw;padding:0 .4cqw">仕事</div><div class="s-point-content"><div class="s-point-title">中小企業のAI活用を「むずかしくない方法で」広める</div><div class="s-point-desc">経営者・スタッフが自分でできるようになるまでサポート</div></div></div>' +
+      '<div class="s-point-row"><div class="s-point-badge" style="font-size:1.1cqw;padding:0 .4cqw">今日</div><div class="s-point-content"><div class="s-point-title">「怖い→使えた！」に変わる瞬間を体験させます</div></div></div>' +
+      '</div></div></section>';
   }
 
   function slide06() {
-    return '<section class="slide" data-section="part1" data-title="みなさん、使ってますか？" data-notes="まず確認です。ChatGPTやGeminiを聞いたことがある方は手を挙げてください。登録はしたけどあまり使えていない方は？今日はどの段階の方でも、必ず使えるようになって帰っていただきます。">' +
-      H('みなさん、ChatGPTやGeminiって使ってますか？') +
-      '<div class="slide-content"><div class="s-compare">' +
-      '<div class="s-compare-col positive"><div class="s-compare-badge">よく使っている！</div>' +
-      '<div class="s-compare-title">活用派</div>' +
-      '<ul class="s-compare-items"><li>業務効率が上がった</li><li>もっと使いたい</li></ul></div>' +
-      '<div class="s-compare-col neutral"><div class="s-compare-badge">登録はしたけど…</div>' +
-      '<div class="s-compare-title">迷い中</div>' +
-      '<ul class="s-compare-items"><li>何に使えばいいかわからない</li><li>プロンプトが難しそう</li></ul></div>' +
-      '<div class="s-compare-col negative"><div class="s-compare-badge">まだ触ったことがない</div>' +
-      '<div class="s-compare-title">これから</div>' +
-      '<ul class="s-compare-items"><li>怖い・難しそう</li><li>自分には関係ない？</li></ul></div>' +
-      '</div></div></section>';
-  }
-
-  function slide07() {
-    return '<section class="slide" data-section="part1" data-title="宝の持ち腐れになっていませんか？" data-notes="「すごいプロンプトをもらったけど、どう使えばいいか分からない」という声をよく聞きます。呪文みたいで難しそう、どこに入力すればいいの、間違えたら壊れちゃいそう。そんな不安を今日は全部解消します。">' +
-      H('「すごいプロンプトをもらったけど、どう使えばいいか分からない…」') +
+    return '<section class="slide" data-section="intro" data-title="自己紹介②" data-notes="これまでたくさんの経営者・スタッフの方々のAI活用をサポートしてきました。一番うれしいのは、最初は怖い怖いと言っていた方が、使えた！楽しい！に変わる瞬間です。今日は皆さんにも、その感覚を体験してもらえるよう準備してきました。">' +
+      H('これまでにやってきたこと') +
       '<div class="slide-content"><ul class="s-list">' +
-      '<li class="s-list-callout">宝の持ち腐れになっていませんか？</li>' +
-      '<li class="s-list-arrow">呪文みたいで難しそう…</li>' +
-      '<li class="s-list-arrow">どこに入力すればいいの？</li>' +
-      '<li class="s-list-arrow">間違えたら壊れちゃいそう…</li>' +
-      '<li class="s-list-head">→ 今日、この不安を全部解消します</li>' +
+      '<li class="s-list-callout">「AIは難しい」→「自分でできる！」に変えたお客様、多数</li>' +
+      '<li class="s-list-arrow">飲食・美容・建設・士業など業種問わず対応</li>' +
+      '<li class="s-list-arrow">「コピペで使えるプロンプト」を配って活用までサポート</li>' +
+      '<li class="s-list-arrow">今日のセミナーも「持ち帰れる何か」を必ず一つ渡します</li>' +
       '</ul></div></section>';
   }
 
+  function slide07() {
+    return '<section class="slide" data-section="intro" data-title="今日の約束" data-notes="今日は3つのことをお約束します。難しい言葉は一切使いません。間違えてもOKです。むしろ間違えた方が学べます。そしてわからないことは何でも聞いてください。リラックスして参加してください。">' +
+      H('今日の約束 — リラックスして参加してください') +
+      '<div class="slide-content"><div class="s-steps">' +
+      '<div class="s-step-row"><div class="s-step-num">①</div><div class="s-step-text"><strong>難しい言葉は使いません</strong> — 「プロンプト」以外の専門用語は出てきません</div></div>' +
+      '<div class="s-step-row"><div class="s-step-num">②</div><div class="s-step-text"><strong>間違えてもOK</strong> — AIは怒りません。むしろ試行錯誤が一番の近道</div></div>' +
+      '<div class="s-step-row"><div class="s-step-num">③</div><div class="s-step-text"><strong>質問はいつでも</strong> — わからないことは声に出してください。同じ疑問の方が必ずいます</div></div>' +
+      '</div>' +
+      '<div class="s-callout" style="margin-top:.5cqw">スマホ・タブレットで実際に試しながら聞いてOKです！</div>' +
+      '</div></section>';
+  }
+
+  /* ===================================================
+     PART 01 — AIって、怖くなかった！
+     =================================================== */
+
   function slide08() {
-    return '<section class="slide" data-section="part1" data-title="プロンプト＝お願いのお手紙" data-notes="難しく考える必要はありません。プロンプトはただのお願いのお手紙です。プロンプトがAIへのお手紙、ChatGPTやGeminiがそのお手紙を読んでくれる親切なアシスタント。これだけです。">' +
-      H('難しく考える必要はありません') +
-      '<div class="slide-content"><div class="s-compare">' +
-      '<div class="s-compare-col negative"><div class="s-compare-badge">Before（思い込み）</div>' +
-      '<div class="s-compare-title">呪文・暗号・コマンド</div>' +
-      '<ul class="s-compare-items"><li>専門知識が必要</li><li>完璧に書かないといけない</li><li>難しそうで怖い</li></ul></div>' +
-      '<div class="s-compare-col positive"><div class="s-compare-badge">After（正解）</div>' +
-      '<div class="s-compare-title">プロンプト＝お願いのお手紙</div>' +
-      '<ul class="s-compare-items"><li>日常の言葉でOK</li><li>失敗してもやり直せる</li><li>GPT/Gemini＝親切なアシスタント</li></ul></div>' +
-      '</div></div></section>';
+    return '<section class="slide slide-section" data-section="part1" data-title="PART 01" data-notes="">' +
+      '<div class="slide-content"><div class="s-section-accent-bar"></div>' +
+      '<div class="s-section-chapter">PART 01</div>' +
+      '<h1 class="s-section-title">AIって、<br>怖くなかった！</h1>' +
+      '<p class="s-section-lead">まず「難しくない」を実感しましょう</p>' +
+      '</div></section>';
   }
 
   function slide09() {
-    return '<section class="slide" data-section="part1" data-title="必要なスキルはコピペだけ" data-notes="今日必要なスキルはたったこれだけです。コピーするCtrl+Cと貼り付けるCtrl+V。これだけでいいんだ、という安心感を持ってください。">' +
-      H('必要なスキルはたったこれだけ') +
-      '<div class="slide-content"><div class="s-steps">' +
-      '<div class="s-step-row"><div class="s-step-num">①</div><div><div class="s-step-text"><strong>コピーする（Ctrl + C）</strong> — お手元の資料のプロンプトをコピー</div></div></div>' +
-      '<div class="s-step-row"><div class="s-step-num">②</div><div><div class="s-step-text"><strong>貼り付ける（Ctrl + V）</strong> — チャットボックスにペーストしてEnterキーを押す</div></div></div>' +
+    return '<section class="slide" data-section="part1" data-title="実はもう使ってる！" data-notes="みなさん、実はすでにAIを毎日使っています。Googleで検索したとき、スマホが次の文字を予測するとき、YouTubeがおすすめ動画を出すとき、これ全部AIです。怖い新技術じゃなくて、もう生活に溶け込んでいるんです。">' +
+      H('実はもう、AIを使っていませんか？') +
+      '<div class="slide-content"><div class="s-compare">' +
+      '<div class="s-compare-col positive"><div class="s-compare-badge">あなたがよくやること</div>' +
+      '<ul class="s-compare-items">' +
+      '<li>Google・Yahoo! で検索する</li>' +
+      '<li>スマホが次の言葉を予測してくれる</li>' +
+      '<li>YouTubeがおすすめ動画を出す</li>' +
+      '<li>メールの返信候補が自動で出る</li>' +
+      '</ul></div>' +
+      '<div class="s-compare-col positive"><div class="s-compare-badge">これ、全部AIです</div>' +
+      '<ul class="s-compare-items">' +
+      '<li>AI検索 / AI自動補完</li>' +
+      '<li>AIテキスト予測</li>' +
+      '<li>AIレコメンド</li>' +
+      '<li>AI文章補助</li>' +
+      '</ul></div>' +
       '</div>' +
-      '<ul class="s-list" style="margin-top:16px"><li class="s-list-callout">これだけでいいんだ！という安心感を持ってください</li></ul>' +
+      '<div class="s-callout">私たちは毎日、AIにお世話になっている。<strong>今日はもう一歩だけ進むだけです。</strong></div>' +
       '</div></section>';
   }
 
   function slide10() {
-    return '<section class="slide" data-section="part1" data-title="昔のPCvs今のAI" data-notes="パソコン操作のこれまでの常識を今日から捨てましょう。昔のコンピュータは正確なコマンドが必要でエラーが怖かった。でも今のAIは日常会話でOK、失敗してもすぐやり直せる。まったく別物です。">' +
-      H('パソコン操作の「常識」を、今日から捨てましょう') +
-      '<div class="slide-content"><div class="s-compare">' +
-      '<div class="s-compare-col negative"><div class="s-compare-badge">昔のコンピュータ</div>' +
-      '<div class="s-compare-title">コマンド型</div>' +
-      '<ul class="s-compare-items"><li>正確なコマンドが必要</li><li>エラーが出て怒られそう（緊張）</li><li>一言一句間違えてはいけない</li></ul></div>' +
-      '<div class="s-compare-col positive"><div class="s-compare-badge">今のAI / GPT</div>' +
-      '<div class="s-compare-title">対話型</div>' +
-      '<ul class="s-compare-items"><li>日常会話でOK</li><li>文脈を察してくれる（リラックス）</li><li>失敗してもすぐにやり直せる</li></ul></div>' +
-      '</div></div></section>';
+    return '<section class="slide" data-section="part1" data-title="AIは話せるアシスタント" data-notes="今日体験していただくのはチャット型AIです。LINEやメールを送るのと同じ感覚で、話しかけると返事が返ってくる。それだけです。専門知識も、難しい操作も一切不要です。">' +
+      H('チャット型AIとは？ — 話しかけると返事が来る') +
+      '<div class="slide-content">' +
+      '<div class="s-chat">' +
+      chatRow('user', '👤', 'メール文を書いてください') +
+      chatRow('ai',   '🤖', 'もちろんです！どんな内容のメールですか？') +
+      chatRow('user', '👤', '取引先へのお断りメール。丁寧な言い方で') +
+      chatRow('ai',   '🤖', 'こちらはいかがでしょう？<br>「この度はお声がけいただきありがとうございました。誠に恐縮ではございますが…」') +
+      '</div>' +
+      '<div class="s-callout" style="margin-top:.8cqw">LINEを送る感覚で話しかけるだけ。<strong>これがプロンプト（お願いのお手紙）です。</strong></div>' +
+      '</div></section>';
   }
 
   function slide11() {
-    return '<section class="slide" data-section="part1" data-title="呪文思考→対話思考へ" data-notes="AIとの向き合い方には2種類あります。呪文思考は完璧な指示を出さなきゃいけないという考え方。対話思考は適当なお願いからスタートでOK、エラーが出たらAIに相談するという考え方。今日から対話思考に切り替えましょう。">' +
-      H('「呪文思考」から「対話思考」へ') +
+    return '<section class="slide" data-section="part1" data-title="昔のPCと今のAI" data-notes="昔のパソコンは、正確なコマンドを打たないとエラーが出て怖かったですね。でも今のAIはまったく違います。ざっくりした言葉でも理解してくれる。失敗してもすぐやり直せる。これが一番大きな違いです。">' +
+      H('昔のパソコンと、今のAI — 全然違います') +
       '<div class="slide-content"><div class="s-compare">' +
-      '<div class="s-compare-col negative"><div class="s-compare-badge">△ 呪文思考</div>' +
-      '<div class="s-compare-title">やめましょう</div>' +
-      '<ul class="s-compare-items"><li>完璧な指示を出さなきゃいけない</li><li>エラーが出たら自分のせい</li><li>AI＝ただの自動販売機</li></ul></div>' +
-      '<div class="s-compare-col positive"><div class="s-compare-badge">○ 対話思考</div>' +
-      '<div class="s-compare-title">これがベスト</div>' +
-      '<ul class="s-compare-items"><li>適当なお願いからスタートでOK</li><li>エラーが出たらAIに相談する</li><li>AI＝隣の席の優しい同僚</li></ul></div>' +
+      '<div class="s-compare-col negative"><div class="s-compare-badge">昔のコンピューター</div>' +
+      '<div class="s-compare-title">コマンド型</div>' +
+      '<ul class="s-compare-items"><li>正確なコマンドが必須</li><li>一文字間違えるとエラー</li><li>緊張する・壊しそうで怖い</li></ul></div>' +
+      '<div class="s-compare-col positive"><div class="s-compare-badge">今のチャット AI</div>' +
+      '<div class="s-compare-title">対話型</div>' +
+      '<ul class="s-compare-items"><li>普通の言葉でOK</li><li>多少曖昧でも理解してくれる</li><li>失敗してもリセットできる</li></ul></div>' +
       '</div></div></section>';
   }
 
   function slide12() {
-    return '<section class="slide" data-section="part1" data-title="AIとの距離感3ステップ" data-notes="AIとの距離感は3段階で近づいていきます。最初は専門用語が怖い遠い壁の状態。次にコピペして使うツール段階。そして最終的にわからないことはAIに聞く双方向のバディ段階。今日は少なくともStep2をクリアしましょう。">' +
-      H('AIとの新しい距離感') +
+    return '<section class="slide" data-section="part1" data-title="失敗してもOK！" data-notes="AIを使って失敗しても大丈夫です。3つの理由をお伝えします。まず、AIは絶対に怒りません。何度聞いても嫌な顔ひとつしません。次に、新しいチャットを開けばいつでも最初からやり直せます。そして、パソコンやデータは一切壊れません。安心して試してください。">' +
+      H('失敗しても大丈夫！ 3つの理由') +
       '<div class="slide-content"><div class="s-steps">' +
-      '<div class="s-step-row"><div class="s-step-num">1</div><div><div class="s-step-text"><strong>遠い（壁）</strong> — 「プロンプト」という専門用語が怖い</div></div></div>' +
-      '<div class="s-step-row"><div class="s-step-num">2</div><div><div class="s-step-text"><strong>ツール（使う）</strong> — もらった手紙をコピペして使う（今日のゴール）</div></div></div>' +
-      '<div class="s-step-row"><div class="s-step-num">3</div><div><div class="s-step-text"><strong>バディ（対話）</strong> — わからないことはAIに聞く、双方向の相棒</div></div></div>' +
-      '</div></div></section>';
-  }
-
-  function slide13() {
-    return '<section class="slide slide-metric" data-section="part1" data-title="AI活用で変わる数字" data-notes="実際にAIを業務活用している経営者の調査では、定型業務の時間が平均約40%削減されたというデータがあります。メール返信、報告書作成、SNS投稿などに費やす時間が大幅に短縮できます。">' +
-      '<div class="slide-content slide-content-center">' +
-      '<p class="s-metric-lead">AI活用で定型業務の時間が</p>' +
-      '<div class="s-metric-value">40%<span style="font-size:0.4em">削減</span></div>' +
-      '<p class="s-metric-desc">メール・報告書・SNS投稿・マニュアル作成など<br>繰り返し業務の時間を圧縮</p>' +
-      '<p class="s-metric-source">中小企業AI活用実態調査（参考値）</p>' +
+      '<div class="s-step-row"><div class="s-step-num">①</div><div class="s-step-text"><strong>AIは絶対に怒らない</strong> — 何度間違えても、ニコニコ付き合ってくれます</div></div>' +
+      '<div class="s-step-row"><div class="s-step-num">②</div><div class="s-step-text"><strong>いつでもやり直せる</strong> — 新しいチャットを開くだけでリセット完了</div></div>' +
+      '<div class="s-step-row"><div class="s-step-num">③</div><div class="s-step-text"><strong>パソコンは絶対壊れない</strong> — AIに何を入力しても、機器・データへの影響はゼロ</div></div>' +
+      '</div>' +
+      '<div class="s-callout" style="margin-top:.8cqw">むしろ、<strong>試行錯誤できる人</strong>が一番早く上達します。</div>' +
       '</div></section>';
   }
 
-  function slide14() {
-    return '<section class="slide" data-section="part1" data-title="PART01 まとめ" data-notes="PART01のまとめです。プロンプトはお願いのお手紙、必要なスキルはコピペだけ、AIは隣の席の優しい同僚という3点を覚えておいてください。">' +
-      H('PART 01 まとめ') +
-      '<div class="slide-content"><ul class="s-list">' +
-      '<li class="s-list-callout">プロンプト＝AIへの「お願いのお手紙」</li>' +
-      '<li class="s-list-callout">必要なスキルはコピペ（Ctrl+C / Ctrl+V）だけ</li>' +
-      '<li class="s-list-callout">AI＝隣の席の優しい同僚。対話思考で接する</li>' +
-      '<li class="s-list-arrow">完璧じゃなくていい。まず貼り付けてみることが大事</li>' +
-      '</ul></div></section>';
-  }
-
-  /* --- PART 02 --- */
-
-  function slide15() {
-    return '<section class="slide slide-section" data-section="part2" data-title="PART 02" data-notes="">' +
-      '<div class="slide-content"><div class="s-section-accent-bar"></div>' +
-      '<div class="s-section-chapter">PART 02</div>' +
-      '<h1 class="s-section-title">もらったプロンプトを<br>読み解く</h1>' +
-      '<p class="s-section-lead">構造を知ると、もっと使いやすくなる</p></div></section>';
-  }
-
-  function slide16() {
-    return '<section class="slide" data-section="part2" data-title="プロンプトの中身を見てみよう" data-notes="お手元のプロンプト資料を開いてみてください。一見すると長くて難しそうですが、実は決まったパターンで書かれています。このパターンを知るだけで、使いこなし方が変わります。">' +
-      H('プロンプトの中身を見てみよう') +
-      '<div class="slide-content"><ul class="s-list">' +
-      '<li class="s-list-callout">お手元のプロンプト資料を開いてみてください</li>' +
-      '<li class="s-list-arrow">一見、長くて難しそうに見える…</li>' +
-      '<li class="s-list-arrow">でも実は「決まったパターン」で書かれている</li>' +
-      '<li class="s-list-head">→ パターンを知れば、自信を持って使えるようになる</li>' +
-      '</ul></div></section>';
-  }
-
-  function slide17() {
-    return '<section class="slide" data-section="part2" data-title="プロンプトの3つの要素" data-notes="プロンプトは3つの要素でできています。役割指示、文脈、そして出力形式です。この3つさえ理解すれば、どんなプロンプトも読み解けます。">' +
-      H('プロンプトの3つの要素') +
-      '<div class="slide-content"><div class="s-steps">' +
-      '<div class="s-step-row"><div class="s-step-num">①</div><div><div class="s-step-text"><strong>役割指示</strong> — 「あなたは〇〇の専門家です」AIに役を与える</div></div></div>' +
-      '<div class="s-step-row"><div class="s-step-num">②</div><div><div class="s-step-text"><strong>文脈（背景）</strong> — 「私の業種は〇〇で〜という状況です」状況を伝える</div></div></div>' +
-      '<div class="s-step-row"><div class="s-step-num">③</div><div><div class="s-step-text"><strong>出力形式</strong> — 「箇条書きで3つ答えてください」欲しい形を指定する</div></div></div>' +
+  function slide13() {
+    return '<section class="slide" data-section="part1" data-title="プロンプトって何？" data-notes="プロンプトという言葉が難しそうに聞こえますよね。でも意味はとてもシンプルです。AIへのお願いのメッセージ、それだけです。今日のランチを提案して、これもプロンプトです。メールを書いて、これもプロンプトです。普段しゃべっている言葉が、そのままプロンプトです。">' +
+      H('「プロンプト」という言葉に騙されないで') +
+      '<div class="slide-content"><div class="s-compare">' +
+      '<div class="s-compare-col negative"><div class="s-compare-badge">あなたのイメージ（たぶん）</div>' +
+      '<div class="s-compare-title">難しそうな専門用語</div>' +
+      '<ul class="s-compare-items"><li>専門知識が必要そう</li><li>暗号みたい・呪文みたい</li><li>間違えたら動かなそう</li></ul></div>' +
+      '<div class="s-compare-col positive"><div class="s-compare-badge">正解</div>' +
+      '<div class="s-compare-title">AIへのお願いのメッセージ</div>' +
+      '<ul class="s-compare-items"><li>「今日のランチを提案して」→ プロンプト</li><li>「メールを書いて」→ プロンプト</li><li>普段の言葉で書けばOK</li></ul></div>' +
       '</div></div></section>';
   }
 
-  function slide18() {
-    return '<section class="slide" data-section="part2" data-title="要素①役割指示" data-notes="役割指示とは、AIにあなたはこういう人ですと伝えることです。同じ質問でも役割によってAIの答えが変わります。マーケターとして答えてと言えばマーケター視点で、経営コンサルとして答えてと言えばコンサル視点で答えてくれます。">' +
-      H('要素① 役割指示（ロール）') +
+  function slide14() {
+    return '<section class="slide" data-section="part1" data-title="プロンプト＝お願いのお手紙" data-notes="イメージをひとつ作ってください。プロンプトはお願いのお手紙です。あなたがお手紙を送る、AIがそれを読む、返事が来る。この3ステップだけです。難しく考える必要は全くありません。">' +
+      H('プロンプト＝AIへの「お願いのお手紙」') +
+      '<div class="slide-content">' +
+      '<div class="s-flow">' +
+      '<div class="s-flow-step"><div class="s-flow-num">あなた</div><div class="s-flow-label">書く</div><div class="s-flow-desc">お願いのお手紙<br>（プロンプト）</div></div>' +
+      '<div class="s-flow-step"><div class="s-flow-num">AI</div><div class="s-flow-label">読む</div><div class="s-flow-desc">内容を理解する</div></div>' +
+      '<div class="s-flow-step"><div class="s-flow-num">返事</div><div class="s-flow-label">返ってくる</div><div class="s-flow-desc">文章・アイデア<br>が出力される</div></div>' +
+      '</div>' +
+      '<div class="s-callout" style="margin-top:1cqw">お手紙を送るだけ。それだけで仕事が変わります。</div>' +
+      '</div></section>';
+  }
+
+  function slide15() {
+    return '<section class="slide" data-section="part1" data-title="必要スキルはコピペだけ" data-notes="今日必要なスキルはたったこれだけです。コピーして、貼り付けて、Enterキーを押す。これだけでAIが動きます。キーボードが苦手な方もスマホのコピペで全く同じことができます。">' +
+      H('今日必要なスキルは、たったこれだけ') +
+      '<div class="slide-content"><div class="s-steps">' +
+      '<div class="s-step-row"><div class="s-step-num">①</div><div class="s-step-text"><strong>コピー（Ctrl + C）</strong> — お手元のプロンプト資料をコピーする</div></div>' +
+      '<div class="s-step-row"><div class="s-step-num">②</div><div class="s-step-text"><strong>貼り付け（Ctrl + V）</strong> — ChatGPTやGeminiのチャットボックスに貼り付ける</div></div>' +
+      '<div class="s-step-row"><div class="s-step-num">③</div><div class="s-step-text"><strong>Enterキー</strong> — 送信！あとはAIが答えてくれます</div></div>' +
+      '</div>' +
+      '<ul class="s-list" style="margin-top:1cqw">' +
+      '<li class="s-list-callout">スマホなら「長押し → コピー → 貼り付け」でOK！</li>' +
+      '</ul>' +
+      '</div></section>';
+  }
+
+  function slide16() {
+    return '<section class="slide" data-section="part1" data-title="PART01 まとめ" data-notes="PART01のまとめです。みなさん既にAIを使っています。今日のAIは昔のパソコンと違って優しいです。失敗しても大丈夫。プロンプトはただのお願いのお手紙。必要スキルはコピペだけ。この5点を覚えておいてください。次のパートでは、もらったプロンプトの中身を読み解きます。">' +
+      H('PART 01 まとめ') +
       '<div class="slide-content"><ul class="s-list">' +
-      '<li class="s-list-callout">「あなたは〇〇の専門家です」とAIに役を与える</li>' +
-      '<li class="s-list-arrow">例：「あなたは中小企業向けのマーケティング専門家です」</li>' +
-      '<li class="s-list-arrow">例：「あなたは10年以上の経験を持つ採用担当者です」</li>' +
-      '<li class="s-list-head">→ 役割で答えの質と視点が変わる</li>' +
-      '<li class="s-list-sub">→ もらったプロンプトの先頭に書いてあることが多い</li>' +
+      '<li class="s-list-callout">私たちはすでにAIを毎日使っている</li>' +
+      '<li class="s-list-callout">今のAIは「優しい対話型」— 昔のコンピューターとは別物</li>' +
+      '<li class="s-list-callout">失敗しても大丈夫。怒らないし、壊れない</li>' +
+      '<li class="s-list-callout">プロンプト＝AIへのお願いのお手紙。普通の言葉でOK</li>' +
+      '<li class="s-list-callout">必要スキルはコピペ（Ctrl+C / Ctrl+V）だけ</li>' +
       '</ul></div></section>';
+  }
+
+  /* ===================================================
+     PART 02 — お手紙の中身を読み解こう
+     =================================================== */
+
+  function slide17() {
+    return '<section class="slide slide-section" data-section="part2" data-title="PART 02" data-notes="">' +
+      '<div class="slide-content"><div class="s-section-accent-bar"></div>' +
+      '<div class="s-section-chapter">PART 02</div>' +
+      '<h1 class="s-section-title">お手紙の中身を<br>読み解こう</h1>' +
+      '<p class="s-section-lead">3つの部品を知るだけで全部わかります</p>' +
+      '</div></section>';
+  }
+
+  function slide18() {
+    return '<section class="slide" data-section="part2" data-title="もらったプロンプトを開くと…" data-notes="お手元のプロンプト資料を開いてみてください。一見すると長くて難しそうに見えますよね。でも安心してください。どんなに長いプロンプトでも、実は3つの部品しかありません。その3つを知るだけで、スラスラ読み解けるようになります。">' +
+      H('もらったプロンプトを開いてみると…') +
+      '<div class="slide-content">' +
+      P('あなたはSNSマーケティングの専門家です。\n\n私は地方の小さなカフェを経営しています。\n客層は30〜50代の女性が中心です。\nInstagramのフォロワーを増やしたいと思っています。\n\nInstagram投稿文を3パターン作ってください。\n各200文字以内、ハッシュタグ5個ずつ付けてください。') +
+      '<ul class="s-list" style="margin-top:.8cqw"><li class="s-list-callout">「長くて難しそう…」 → 実は3つの部品しかありません！</li></ul>' +
+      '</div></section>';
   }
 
   function slide19() {
-    return '<section class="slide" data-section="part2" data-title="要素②文脈" data-notes="文脈とは、AIに状況を伝える部分です。業種・商品・ターゲットなどを書くことで、AIがあなたに合った答えを出してくれます。ここが自分専用にカスタマイズできる部分です。">' +
-      H('要素② 文脈（コンテキスト）') +
-      '<div class="slide-content"><ul class="s-list">' +
-      '<li class="s-list-callout">「私は〇〇業で〜という状況です」と背景を伝える</li>' +
-      '<li class="s-list-arrow">業種・商品・ターゲット・課題を具体的に書く</li>' +
-      '<li class="s-list-arrow">例：「私は地方の小さなカフェを経営しています。客層は30〜50代の女性です」</li>' +
-      '<li class="s-list-head">→ ここを変えるだけで「自分専用プロンプト」になる</li>' +
-      '<li class="s-list-sub">→ 【】や＿＿で埋める場所が用意されていることも多い</li>' +
-      '</ul></div></section>';
+    return '<section class="slide" data-section="part2" data-title="プロンプトの3要素" data-notes="どんなに長いプロンプトも、この3つに分解できます。役割、文脈、出力形式。これだけです。役割はAIにどんな立場で答えてほしいかを伝える部分。文脈はあなたの状況や業種を伝える部分。出力形式はどんな形で答えてほしいかを指定する部分。この3つを覚えてください。">' +
+      H('実は、たった3つの部品でできている！') +
+      '<div class="slide-content">' +
+      '<div class="s-flow">' +
+      '<div class="s-flow-step"><div class="s-flow-num">①</div><div class="s-flow-label">役割</div><div class="s-flow-desc">AIに「どんな立場で<br>答えるか」を伝える</div></div>' +
+      '<div class="s-flow-step"><div class="s-flow-num">②</div><div class="s-flow-label">文脈</div><div class="s-flow-desc">あなたの業種・状況・<br>目的を伝える</div></div>' +
+      '<div class="s-flow-step"><div class="s-flow-num">③</div><div class="s-flow-label">出力形式</div><div class="s-flow-desc">欲しい答えの<br>形を指定する</div></div>' +
+      '</div>' +
+      '<div class="s-callout" style="margin-top:1cqw">この3つが分かれば、どんなプロンプトも読み解けます。</div>' +
+      '</div></section>';
   }
 
   function slide20() {
-    return '<section class="slide" data-section="part2" data-title="要素③出力形式" data-notes="出力形式とは、欲しい答えの形を指定することです。箇条書き、表形式、メール文章など、どんな形で答えてほしいかを伝えると、そのまま使える形で出力されます。">' +
-      H('要素③ 出力形式') +
-      '<div class="slide-content"><ul class="s-list">' +
-      '<li class="s-list-callout">「〇〇の形式で答えてください」と欲しい形を指定する</li>' +
-      '<li class="s-list-arrow">「箇条書きで5つ」「メール文として」「表にして」など</li>' +
-      '<li class="s-list-arrow">「300文字以内で」「です・ます調で」など語調も指定できる</li>' +
-      '<li class="s-list-head">→ 形式を指定するとそのまま使えるアウトプットが出る</li>' +
+    return '<section class="slide" data-section="part2" data-title="要素①役割" data-notes="まず役割の部分です。プロンプトの最初に書いてあることが多い。あなたは〇〇の専門家です、という書き方をします。なぜ役割を与えるかというと、同じ質問でも専門家としての視点で答えてくれるからです。素人に聞くより、専門家に聞いた方がいい答えが返ってくる、それと同じです。">' +
+      H('要素① 役割 — AIに「立場」を与える') +
+      '<div class="slide-content">' +
+      P('あなたはSNSマーケティングの専門家です。') +
+      '<ul class="s-list" style="margin-top:.8cqw">' +
+      '<li class="s-list-callout">「あなたは〇〇の専門家です」と最初に伝えるだけ</li>' +
+      '<li class="s-list-arrow">例：「あなたはメール文章のプロです」</li>' +
+      '<li class="s-list-arrow">例：「あなたはベテランの採用担当者です」</li>' +
+      '<li class="s-list-head">→ 役割を与えると、答えの質と視点が上がる</li>' +
       '</ul></div></section>';
   }
 
   function slide21() {
-    return '<section class="slide" data-section="part2" data-title="カスタマイズOKな場所" data-notes="もらったプロンプトをカスタマイズするとき、変えていい場所と変えてはいけない場所があります。文脈の部分、つまりあなたの業種や商品の情報は積極的に自分のものに変えてください。">' +
-      H('カスタマイズOKな場所・そのまま使う場所') +
-      '<div class="slide-content"><div class="s-compare">' +
-      '<div class="s-compare-col positive"><div class="s-compare-badge">積極的に変えてOK</div>' +
-      '<div class="s-compare-title">文脈の部分</div>' +
-      '<ul class="s-compare-items"><li>業種・商品名</li><li>ターゲット顧客</li><li>具体的な状況・課題</li><li>【】や＿＿の空欄</li></ul></div>' +
-      '<div class="s-compare-col neutral"><div class="s-compare-badge">最初はそのまま使う</div>' +
-      '<div class="s-compare-title">構造の部分</div>' +
-      '<ul class="s-compare-items"><li>役割指示の書き方</li><li>出力形式の指定</li><li>制約条件</li></ul></div>' +
-      '</div></div></section>';
+    return '<section class="slide" data-section="part2" data-title="要素②文脈" data-notes="次は文脈の部分です。ここが一番大事です。あなたの業種、お客さんの特徴、今の状況を伝える部分です。ここを自分のビジネスに書き換えるだけで、誰でも使えるプロンプトになります。もらったプロンプトに【】や___で空欄になっている場所があれば、そこがここです。">' +
+      H('要素② 文脈 — あなたの情報を入れる') +
+      '<div class="slide-content">' +
+      P('私は地方の小さなカフェを経営しています。\n客層は30〜50代の女性が中心です。\nInstagramのフォロワーを増やしたいと思っています。') +
+      '<ul class="s-list" style="margin-top:.8cqw">' +
+      '<li class="s-list-callout">ここだけ「自分のビジネス」に書き換えればOK</li>' +
+      '<li class="s-list-arrow">業種・商品・ターゲット顧客・困っていること</li>' +
+      '<li class="s-list-head">→ ここを変えるだけで「自分専用プロンプト」になる</li>' +
+      '</ul></div></section>';
   }
 
   function slide22() {
-    return '<section class="slide" data-section="part2" data-title="わからなければAIに聞く" data-notes="プロンプトの意味がわからない部分があっても大丈夫です。そのプロンプトをAI自身に見せて、これはどういう意味ですか、どう使えばいいですかと聞いてしまいましょう。AIは自分への指示書を自分で説明してくれます。">' +
-      H('お手紙の意味がわからない時は？') +
-      '<div class="slide-content"><ul class="s-list">' +
-      '<li class="s-list-callout">迷ったら、AI自身に聞いてしまおう！</li>' +
-      '<li class="s-list-arrow">プロンプトをそのまま貼り付けて「これはどういう意味ですか？」</li>' +
-      '<li class="s-list-arrow">「このプロンプトの〇〇の部分に何を入れればいいですか？」</li>' +
-      '<li class="s-list-arrow">「私は〇〇業です。このプロンプトをカスタマイズしてください」</li>' +
-      '<li class="s-list-head">→ AIは自分への指示書を自分で説明してくれる</li>' +
+    return '<section class="slide" data-section="part2" data-title="要素③出力形式" data-notes="最後は出力形式です。どんな形で答えてほしいかを指定する部分です。箇条書きで、メール形式で、3パターン作って、200文字以内で、など。形式を指定するとそのまま使えるアウトプットが出てきます。ここも最初はもらったままで大丈夫です。">' +
+      H('要素③ 出力形式 — 欲しい「形」を指定する') +
+      '<div class="slide-content">' +
+      P('Instagram投稿文を3パターン作ってください。\n各200文字以内、ハッシュタグ5個ずつ付けてください。') +
+      '<ul class="s-list" style="margin-top:.8cqw">' +
+      '<li class="s-list-callout">「〇〇の形式で」「〇〇パターン作って」と指定するだけ</li>' +
+      '<li class="s-list-arrow">「メール形式で」「箇条書きで5つ」「表にして」など</li>' +
+      '<li class="s-list-head">→ 形を指定するとそのまま使えるアウトプットが出る</li>' +
       '</ul></div></section>';
   }
 
   function slide23() {
-    return '<section class="slide" data-section="part2" data-title="Feedback Loopの使い方" data-notes="プロンプトを一発で完璧にしようとしなくていいです。出てきた答えを見て、もう少し短くして、もっと丁寧なトーンでと対話を重ねていく。これがFeedback Loopです。最初から100点を目指さず、60点から始めてブラッシュアップしていきましょう。">' +
-      H('Feedback Loop — 対話を重ねて精度を上げる') +
-      '<div class="slide-content"><div class="s-steps">' +
-      '<div class="s-step-row"><div class="s-step-num">①</div><div><div class="s-step-text">プロンプトをコピペして送る（60点でOK）</div></div></div>' +
-      '<div class="s-step-row"><div class="s-step-num">②</div><div><div class="s-step-text">出力を見て「もう少し〇〇にして」と追加で指示</div></div></div>' +
-      '<div class="s-step-row"><div class="s-step-num">③</div><div><div class="s-step-text">納得できるまで繰り返す → 100点に近づく</div></div></div>' +
-      '</div>' +
-      '<ul class="s-list" style="margin-top:16px"><li class="s-list-callout">最初から完璧を目指さない。まず貼り付けることが大事</li></ul>' +
+    return '<section class="slide" data-section="part2" data-title="3要素を合わせた完全版" data-notes="先ほどの3要素を合わせると、こういうプロンプトになります。先頭が役割、真ん中が文脈、最後が出力形式です。このまま貼り付けてみてください。あとで文脈の部分だけを自分のビジネスに書き換えれば、あなただけのプロンプトになります。">' +
+      H('3要素を合わせると、こうなる') +
+      '<div class="slide-content">' +
+      P('あなたはSNSマーケティングの専門家です。\n\n私は地方の小さなカフェを経営しています。\n客層は30〜50代の女性が中心です。\nInstagramのフォロワーを増やしたいと思っています。\n\nInstagram投稿文を3パターン作ってください。\n各200文字以内、ハッシュタグ5個ずつ付けてください。') +
       '</div></section>';
   }
 
   function slide24() {
-    return '<section class="slide" data-section="part2" data-title="PART02 まとめ" data-notes="PART02のまとめです。プロンプトは役割・文脈・出力形式の3要素でできている。文脈の部分だけ自分用に変えればOK。わからなければAI自身に聞く。この3点を覚えておいてください。">' +
-      H('PART 02 まとめ') +
-      '<div class="slide-content"><ul class="s-list">' +
-      '<li class="s-list-callout">プロンプトは「役割・文脈・出力形式」の3要素でできている</li>' +
-      '<li class="s-list-callout">【業種・商品・状況】の部分だけ自分用に書き換えればOK</li>' +
-      '<li class="s-list-callout">わからなければ「このプロンプトをどう使えばいい？」とAIに聞く</li>' +
-      '<li class="s-list-arrow">一発で完璧を目指さず、対話しながらブラッシュアップする</li>' +
-      '</ul></div></section>';
+    return '<section class="slide" data-section="part2" data-title="【】と___は自分情報入れる場所" data-notes="もらったプロンプトを見ると、カッコや下線で空欄になっている場所があることがあります。そこがあなたの情報を入れる場所のサインです。【あなたの業種】とあれば飲食業とか美容業とか入れる。___があれば商品名を入れる。そこだけ変えれば完成です。">' +
+      H('【】と＿＿は「あなたが埋める」サイン') +
+      '<div class="slide-content">' +
+      P('あなたは【あなたの業種】のビジネスオーナーを支援する\nマーケティングの専門家です。\n\n私は【地域・規模】で【商品・サービス】を提供しています。\n主なターゲットは【ターゲット顧客】です。\n\n【目的】のために使える投稿文を3つ作ってください。') +
+      '<ul class="s-list" style="margin-top:.8cqw"><li class="s-list-callout">【】や＿＿の部分だけを自分の情報に入れ替えるだけ！</li></ul>' +
+      '</div></section>';
   }
 
-  /* --- PART 03 --- */
-
   function slide25() {
-    return '<section class="slide slide-section" data-section="part3" data-title="PART 03" data-notes="">' +
-      '<div class="slide-content"><div class="s-section-accent-bar"></div>' +
-      '<div class="s-section-chapter">PART 03</div>' +
-      '<h1 class="s-section-title">日常業務で<br>使い倒す！</h1>' +
-      '<p class="s-section-lead">実践テクニックと業務別の使い方</p></div></section>';
+    return '<section class="slide" data-section="part2" data-title="わからなければAI自身に聞く" data-notes="プロンプトの意味がわからない部分があっても大丈夫です。そのプロンプトをそのままAIに見せて、これはどういう意味ですか、どう使えばいいですかと聞いてしまいましょう。AIは自分への指示書を自分で説明してくれます。困ったときの最強技です。">' +
+      H('わからなければ、AI自身に聞いてしまおう') +
+      '<div class="slide-content">' +
+      P('このプロンプトはどういう意味ですか？\n私は【飲食店経営者】です。\nどこをどう変えればいいか教えてください。\n\n---ここにもらったプロンプトを貼り付ける---') +
+      '<ul class="s-list" style="margin-top:.8cqw">' +
+      '<li class="s-list-callout">AIは自分への指示書を、自分で説明してくれます</li>' +
+      '<li class="s-list-arrow">「〇〇の部分に何を入れればいい？」と聞くのもアリ</li>' +
+      '<li class="s-list-head">→ 困ったときの最強技です</li>' +
+      '</ul></div></section>';
   }
 
   function slide26() {
-    return '<section class="slide" data-section="part3" data-title="メール返信・お礼文" data-notes="最初に試してほしいのがメール返信です。面倒なお断りメール、丁寧なお礼文、クレームへの初期対応文。これらはAIが最も得意とする分野です。">' +
-      H('① メール返信・お礼文') +
+    return '<section class="slide" data-section="part2" data-title="PART02 まとめ" data-notes="PART02のまとめです。どんなプロンプトも役割・文脈・出力形式の3要素でできています。文脈の部分だけ自分のビジネスに書き換えればOKです。【】や___は自分情報を入れるサインです。わからなければAI自身に聞けばいい。この4点を覚えておいてください。">' +
+      H('PART 02 まとめ') +
       '<div class="slide-content"><ul class="s-list">' +
-      '<li class="s-list-callout">AIが最も得意とする分野のひとつ</li>' +
-      '<li class="s-list-arrow">お断りメール、お礼文、クレーム初期対応</li>' +
-      '<li class="s-list-arrow">「丁寧なお断りメールを書いてください。相手は〇〇、理由は〇〇です」</li>' +
-      '<li class="s-list-head">→ 30秒で使えるメール文が完成</li>' +
-      '<li class="s-list-sub">→ 最後は必ず自分の目で確認・修正してから送る</li>' +
+      '<li class="s-list-callout">どんなプロンプトも「役割・文脈・出力形式」の3要素</li>' +
+      '<li class="s-list-callout">文脈の部分だけ「自分のビジネス」に書き換えればOK</li>' +
+      '<li class="s-list-callout">【】や＿＿は「あなたの情報を入れるサイン」</li>' +
+      '<li class="s-list-callout">わからなければ「このプロンプトをどう使えばいい？」とAIに聞く</li>' +
       '</ul></div></section>';
   }
 
+  /* ===================================================
+     PART 03 — 実際にやってみよう！
+     =================================================== */
+
   function slide27() {
-    return '<section class="slide" data-section="part3" data-title="SNS投稿文の量産" data-notes="SNS投稿を毎日考えるのは大変です。AIに商品の特徴やターゲットを伝えると、Instagram、X、LINEなど複数のパターンを一気に作ってくれます。週1回まとめて作る運用もできます。">' +
-      H('② SNS投稿文の量産') +
-      '<div class="slide-content"><ul class="s-list">' +
-      '<li class="s-list-callout">毎日のSNS投稿ネタ切れを解消</li>' +
-      '<li class="s-list-arrow">Instagram・X・LINE告知・Google口コミ返信など</li>' +
-      '<li class="s-list-arrow">「〇〇というカフェのInstagram投稿を3パターン作って」</li>' +
-      '<li class="s-list-head">→ 週1回まとめ作成 → 毎日投稿の運用が可能に</li>' +
-      '<li class="s-list-sub">→ ハッシュタグも一緒に提案してもらえる</li>' +
-      '</ul></div></section>';
+    return '<section class="slide slide-section" data-section="part3" data-title="PART 03" data-notes="">' +
+      '<div class="slide-content"><div class="s-section-accent-bar"></div>' +
+      '<div class="s-section-chapter">PART 03</div>' +
+      '<h1 class="s-section-title">実際に<br>やってみよう！</h1>' +
+      '<p class="s-section-lead">3種類のワークで「使えた！」を体験する</p>' +
+      '</div></section>';
   }
 
   function slide28() {
-    return '<section class="slide" data-section="part3" data-title="議事録・報告書" data-notes="会議のメモをAIに渡すと、整理された議事録に変換してくれます。決定事項・アクション・担当者の形式で出力してもらえば、そのまま共有できます。">' +
-      H('③ 議事録・報告書') +
-      '<div class="slide-content"><ul class="s-list">' +
-      '<li class="s-list-callout">会議メモ → 整理済み議事録へ即変換</li>' +
-      '<li class="s-list-arrow">「以下のメモを議事録にしてください。決定事項・アクション・担当者の形式で」</li>' +
-      '<li class="s-list-arrow">月次報告書、日報の下書きも同様に対応</li>' +
-      '<li class="s-list-head">→ ゼロから書く時間をほぼゼロにできる</li>' +
-      '<li class="s-list-sub">→ 手書きメモを写真に撮って貼り付けることも可能</li>' +
-      '</ul></div></section>';
+    return '<section class="slide" data-section="part3" data-title="ワーク①メール返信" data-notes="最初のワークです。メール返信のプロンプトです。コピーボタンを押してChatGPTやGeminiに貼り付けてみてください。30秒で丁寧なお断りメールが完成します。">' +
+      H('ワーク① メール返信 — コピーして貼るだけ！') +
+      '<div class="slide-content">' +
+      P('あなたは丁寧なビジネス文章の専門家です。\n\n以下の状況で、相手への感謝を伝えつつ\nお断りするメールを書いてください。\n\n【状況】\n相手：取引先（例：田中商事）\n内容：今回の提案を予算の都合で見送りたい\nトーン：申し訳なさを伝えつつ、今後の関係は維持したい\n\nメール形式（件名・本文）で書いてください。') +
+      '</div></section>';
   }
 
   function slide29() {
-    return '<section class="slide" data-section="part3" data-title="見積書・提案書の下書き" data-notes="提案書の文章部分をAIが下書きしてくれます。プロジェクトの概要・目的・提供内容を箇条書きで渡すと、しっかりした提案文を作ってくれます。">' +
-      H('④ 見積書・提案書の下書き') +
-      '<div class="slide-content"><ul class="s-list">' +
-      '<li class="s-list-callout">提案書の文章部分をAIが下書き</li>' +
-      '<li class="s-list-arrow">「以下の概要で提案書の導入文を書いてください」</li>' +
-      '<li class="s-list-arrow">会社紹介文、サービス説明文、実績紹介など</li>' +
-      '<li class="s-list-head">→ 文章に悩む時間を8割削減</li>' +
-      '<li class="s-list-sub">→ 金額・条件は必ず自分で確認する</li>' +
-      '</ul></div></section>';
+    return '<section class="slide" data-section="part3" data-title="ワーク①実践" data-notes="実際にやってみてください。コピーして、ChatGPTかGeminiに貼り付けて、Enterキーを押すだけです。どうですか？30秒でメールが完成しますよね。これがAIの力です。ここで大事なことがあります。AIが書いたメールは、必ず自分の目で読んで確認してから送ってください。">' +
+      H('今すぐやってみましょう！') +
+      '<div class="slide-content"><div class="s-steps">' +
+      '<div class="s-step-row"><div class="s-step-num">①</div><div class="s-step-text">前のスライドの「コピー」ボタンを押す</div></div>' +
+      '<div class="s-step-row"><div class="s-step-num">②</div><div class="s-step-text">ChatGPT または Gemini を開いてチャットボックスに貼り付ける</div></div>' +
+      '<div class="s-step-row"><div class="s-step-num">③</div><div class="s-step-text">Enterキーを押す → AIが返事を書いてくれます</div></div>' +
+      '</div>' +
+      '<div class="s-callout" style="margin-top:.8cqw"><strong>⚠ 大事なこと：</strong>送信前には必ず自分の目で内容を確認してください。</div>' +
+      '</div></section>';
   }
 
   function slide30() {
-    return '<section class="slide" data-section="part3" data-title="採用・求人文章" data-notes="求人票の作成もAIが得意です。職種・仕事内容・求める人物像を伝えると、応募したくなる求人文章を作ってくれます。IndeedやハローワークのフォーマットにAIが合わせてくれます。">' +
-      H('⑤ 採用・求人文章') +
-      '<div class="slide-content"><ul class="s-list">' +
-      '<li class="s-list-callout">「応募したくなる求人文章」をAIが作成</li>' +
-      '<li class="s-list-arrow">職種・仕事内容・求める人物像をざっくり伝えるだけ</li>' +
-      '<li class="s-list-arrow">Indeed・ハローワーク・自社サイト向けに最適化</li>' +
-      '<li class="s-list-head">→ 採用コンサルタントに頼むような文章が無料で完成</li>' +
-      '<li class="s-list-sub">→ 「うちの雰囲気が伝わるように」と追加指示も有効</li>' +
-      '</ul></div></section>';
+    return '<section class="slide" data-section="part3" data-title="ワーク②SNS投稿" data-notes="2番目のワークです。SNS投稿文のプロンプトです。【】の部分をあなたのお店の情報に変えてから試してください。どんな業種でも使えるように【】で空欄にしてあります。">' +
+      H('ワーク② SNS投稿文 — 【】をあなたの情報に変えて！') +
+      '<div class="slide-content">' +
+      P('あなたはSNSマーケティングの専門家です。\n\n私は【あなたの業種・業態（例：地方のカフェ）】を\n経営しています。\nターゲット客層は【例：30〜50代の女性】です。\n\n【商品名・サービス名・今月の特集テーマ】を\n紹介するInstagram投稿文を3パターン作ってください。\n各パターン150文字以内、ハッシュタグ5個つきで。') +
+      '</div></section>';
   }
 
   function slide31() {
-    return '<section class="slide" data-section="part3" data-title="クレーム対応文" data-notes="クレーム対応の文章を書くのは精神的に消耗します。AIに状況を伝えると、誠意が伝わりつつ会社を守る言い回しで文章を作ってくれます。感情的にならずに冷静な文章が出せるのがAIの強みです。">' +
-      H('⑥ クレーム対応文') +
+    return '<section class="slide" data-section="part3" data-title="ワーク②実践" data-notes="【】の部分をあなたの業種と商品に変えてから試してください。3パターン一気に出てきますよ。全部が完璧じゃなくてもOKです。一番気に入ったものを選んで、少し手直しして使えばいいんです。このスピードが普通になると、SNS更新がどれだけ楽になるか想像してみてください。">' +
+      H('ワーク② — 【】を自分の情報に変えて試してみよう！') +
       '<div class="slide-content"><ul class="s-list">' +
-      '<li class="s-list-callout">感情的にならず、誠意が伝わる文章をAIが作成</li>' +
-      '<li class="s-list-arrow">「以下の状況でクレームをいただきました。丁寧なお詫び文を作成してください」</li>' +
-      '<li class="s-list-arrow">状況・事実・対応策をメモ書きで渡すだけでOK</li>' +
-      '<li class="s-list-head">→ 精神的消耗を減らしながら品質の高い対応文を作成</li>' +
-      '<li class="s-list-sub">→ 必ず送信前に自分で内容を確認する</li>' +
-      '</ul></div></section>';
+      '<li class="s-list-callout">【】の部分だけあなたの業種・商品に変えてコピペ</li>' +
+      '<li class="s-list-arrow">全部が完璧じゃなくてもOK → 一番いいのを選んで手直しする</li>' +
+      '<li class="s-list-arrow">「もっとカジュアルに」「もっと短く」と追加指示もできる</li>' +
+      '<li class="s-list-head">→ このスピードで毎週のSNS更新ができるようになります</li>' +
+      '</ul>' +
+      '<div class="s-callout" style="margin-top:.8cqw">3パターン一気に出てくる体験をしてみてください！</div>' +
+      '</div></section>';
   }
 
   function slide32() {
-    return '<section class="slide" data-section="part3" data-title="商品説明文" data-notes="商品やサービスの説明文、チラシのコピーなども得意分野です。商品の特徴・ターゲット・価格帯を伝えると、購買意欲を刺激する文章を作ってくれます。">' +
-      H('⑦ 商品説明文・チラシコピー') +
-      '<div class="slide-content"><ul class="s-list">' +
-      '<li class="s-list-callout">購買意欲を刺激する文章をAIが生成</li>' +
-      '<li class="s-list-arrow">商品の特徴・ターゲット・価格帯を伝えるだけ</li>' +
-      '<li class="s-list-arrow">「この商品の魅力を伝えるチラシのキャッチコピーを5つ作って」</li>' +
-      '<li class="s-list-head">→ 複数パターンを一気に作成してベストを選ぶ</li>' +
-      '<li class="s-list-sub">→ 「30代女性に刺さる言い方で」など絞り込み指示も有効</li>' +
-      '</ul></div></section>';
+    return '<section class="slide" data-section="part3" data-title="ワーク③議事録まとめ" data-notes="3番目のワークです。議事録や会議メモの整理です。会議後のメモ書きをAIに渡すと、決定事項・アクション・担当者の形式に整えてくれます。ここに貼り付けるのは仮のメモで構いません。実際には会議後に自分のメモを貼り付けて使ってください。">' +
+      H('ワーク③ 議事録まとめ — メモを貼るだけ！') +
+      '<div class="slide-content">' +
+      P('以下の会議メモを議事録に整えてください。\n\n---メモをここに貼り付ける---\n（例：今日の会議。新商品Aについて議論。\n田中さんが来月販売開始を提案。\n予算は山田さんが確認。次回は3週間後）\n\n以下の形式でまとめてください：\n・決定事項\n・アクションアイテム（担当者・期日）\n・次回確認事項') +
+      '</div></section>';
   }
 
   function slide33() {
-    return '<section class="slide" data-section="part3" data-title="社内マニュアル" data-notes="スタッフへの業務マニュアルを作るのも大変な作業ですが、AIに任せると整理してくれます。手順をメモ書きで渡してマニュアル形式で整理してと頼むだけで、新人でも読めるマニュアルが完成します。">' +
-      H('⑧ 社内マニュアル・手順書') +
+    return '<section class="slide" data-section="part3" data-title="ワーク③実践" data-notes="実際にやってみてください。会議のメモをどんな形でも貼り付けて送るだけです。箇条書きでも走り書きでも大丈夫です。AIがちゃんと整理してくれます。月次報告書、日報の下書きも同じやり方でできます。">' +
+      H('ワーク③ — メモ書きをそのまま貼り付けてOK！') +
       '<div class="slide-content"><ul class="s-list">' +
-      '<li class="s-list-callout">口頭で教えていた手順を、AIがマニュアルに変換</li>' +
-      '<li class="s-list-arrow">「以下の手順をスタッフ向けのマニュアル形式にしてください」</li>' +
-      '<li class="s-list-arrow">箇条書きのメモ → 番号付き手順書 → PDF化まで対応</li>' +
-      '<li class="s-list-head">→ 引き継ぎ・教育コストが大幅に下がる</li>' +
-      '<li class="s-list-sub">→ 「新人でもわかるように」と付け加えると噛み砕いた表現に</li>' +
-      '</ul></div></section>';
+      '<li class="s-list-callout">走り書き・箇条書き・どんな形のメモでもOK</li>' +
+      '<li class="s-list-arrow">月次報告書・日報の下書きも同じやり方で</li>' +
+      '<li class="s-list-arrow">「もっと丁寧に」「経営者向けに要約して」と追加指示できる</li>' +
+      '<li class="s-list-head">→ ゼロから書く時間をほぼゼロにできる</li>' +
+      '</ul>' +
+      '<div class="s-callout" style="margin-top:.8cqw">手書きメモを写真に撮って貼り付けることも可能です。</div>' +
+      '</div></section>';
   }
 
   function slide34() {
-    return '<section class="slide" data-section="part3" data-title="定型化への3ステップ" data-notes="AIをうまく使い続けるコツは、良かったプロンプトを定型化することです。使ったプロンプトをメモ帳に保存して、次回は貼り付けるだけにする。これを繰り返すことでプロンプト資産が溜まっていきます。">' +
-      H('繰り返し使うための「定型化」3ステップ') +
-      '<div class="slide-content"><div class="s-steps">' +
-      '<div class="s-step-row"><div class="s-step-num">①</div><div><div class="s-step-text"><strong>使う</strong> — もらったプロンプトをコピペして試してみる</div></div></div>' +
-      '<div class="s-step-row"><div class="s-step-num">②</div><div><div class="s-step-text"><strong>保存</strong> — 良かったプロンプトをメモ帳・Notionに保存</div></div></div>' +
-      '<div class="s-step-row"><div class="s-step-num">③</div><div><div class="s-step-text"><strong>使い回す</strong> — 次回は保存したものを貼り付けるだけ</div></div></div>' +
-      '</div>' +
-      '<ul class="s-list" style="margin-top:16px"><li class="s-list-callout">これを繰り返すとプロンプト資産が積み上がっていく</li></ul>' +
+    return '<section class="slide" data-section="part3" data-title="精度アップの続き言葉" data-notes="最初に出てきた答えがイメージと違っても大丈夫です。この続き言葉を試してください。もっと短くして、もっとカジュアルに、30代女性に刺さる言い方で、など追加で指示するだけで精度が上がります。最初から100点を目指さなくていいです。60点の答えを少しずつ修正していけばいいんです。">' +
+      H('「続き言葉」で精度アップ — そのまま使えます') +
+      '<div class="slide-content">' +
+      P('もっと短くして（100文字以内に）\n\nもっとカジュアルな言い方に変えて\n\n30代女性に刺さる言葉に変えて\n\n具体的な数字を入れて\n\nさらに3パターン追加して') +
+      '<ul class="s-list" style="margin-top:.8cqw"><li class="s-list-callout">最初から100点を目指さない。60点から対話で磨いていく</li></ul>' +
       '</div></section>';
   }
 
   function slide35() {
-    return '<section class="slide" data-section="part3" data-title="プロンプトライブラリを作る" data-notes="プロンプトライブラリとは、自分専用のプロンプト集です。メモ帳、Notion、Googleドキュメントなどにカテゴリ別で保存しておくと、次回から検索して使えます。">' +
-      H('プロンプトライブラリを作ろう') +
-      '<div class="slide-content"><ul class="s-list">' +
-      '<li class="s-list-callout">使ったプロンプトをカテゴリ別に保存する「自分専用プロンプト集」</li>' +
-      '<li class="s-list-arrow">保存先：メモ帳・Notion・Googleドキュメント・スプレッドシート</li>' +
-      '<li class="s-list-arrow">カテゴリ例：メール用 / SNS用 / 社内文書用 / 顧客対応用</li>' +
-      '<li class="s-list-head">→ 積み上げるほど「あなただけのAI活用資産」になる</li>' +
-      '<li class="s-list-sub">→ 最初は5個でOK。まず貯め始めることが大事</li>' +
-      '</ul></div></section>';
+    return '<section class="slide" data-section="part3" data-title="フィードバックループ" data-notes="AIを使いこなすコツはこのループです。まず送る、出力を見る、追加指示する、また確認する。この繰り返しで100点に近づいていきます。一発で完璧を目指す必要はありません。会話を重ねるほど精度が上がります。">' +
+      H('フィードバックループ — 対話を重ねて100点に近づく') +
+      '<div class="slide-content">' +
+      '<div class="s-flow">' +
+      '<div class="s-flow-step"><div class="s-flow-num">①</div><div class="s-flow-label">送る</div><div class="s-flow-desc">コピペして送信<br>（60点でOK）</div></div>' +
+      '<div class="s-flow-step"><div class="s-flow-num">②</div><div class="s-flow-label">見る</div><div class="s-flow-desc">出力内容を<br>確認する</div></div>' +
+      '<div class="s-flow-step"><div class="s-flow-num">③</div><div class="s-flow-label">指示</div><div class="s-flow-desc">「もう少し〇〇して」<br>と追加で送る</div></div>' +
+      '<div class="s-flow-step"><div class="s-flow-num">④</div><div class="s-flow-label">完成</div><div class="s-flow-desc">100点に<br>近づく</div></div>' +
+      '</div>' +
+      '<div class="s-callout" style="margin-top:1cqw">一発で完璧を目指さなくていい。<strong>対話を重ねるほど上手くなります。</strong></div>' +
+      '</div></section>';
   }
 
   function slide36() {
-    return '<section class="slide" data-section="part3" data-title="チームへの展開" data-notes="プロンプトが使えるようになったら、スタッフにも展開しましょう。プロンプトをGoogleドライブで共有して、スタッフが誰でも使えるようにする。チーム全体で使うほうが効果は何倍にも広がります。">' +
-      H('チームへの展開 — スタッフが使えるようにする') +
-      '<div class="slide-content"><div class="s-steps">' +
-      '<div class="s-step-row"><div class="s-step-num">①</div><div><div class="s-step-text">プロンプトライブラリをGoogleドライブで共有する</div></div></div>' +
-      '<div class="s-step-row"><div class="s-step-num">②</div><div><div class="s-step-text">「このプロンプトを使ってこの仕事をやってみて」と小さく依頼</div></div></div>' +
-      '<div class="s-step-row"><div class="s-step-num">③</div><div><div class="s-step-text">うまくいったらチーム全体のルーティンにする</div></div></div>' +
+    return '<section class="slide" data-section="part3" data-title="AIが嘘をつくことがある" data-notes="ひとつだけ注意点をお伝えします。AIは自信満々に間違った情報を出すことがあります。これをハルシネーションといいます。特に、数字・法律・固有名詞は要注意です。対策はシンプルです。数字や法律情報は必ず自分で確認する。AIは文章を作るのが仕事で、事実を保証するのは人間の仕事です。">' +
+      H('AIが嘘をつくことがある — ハルシネーション') +
+      '<div class="slide-content">' +
+      '<div class="s-risk-list">' +
+      '<div class="s-risk-item"><div class="s-risk-header"><span class="s-risk-badge high">要注意</span><span class="s-risk-title">特にこの3つは自分で確認が必要</span></div>' +
+      '<div class="s-risk-body">① 数字・統計データ　② 法律・制度の内容　③ 固有名詞（会社名・人名・地名）' +
+      '<div class="s-risk-proposal">対策：数字・法律・固有名詞は必ずネットや資料で裏取りする</div></div></div>' +
       '</div>' +
-      '<ul class="s-list" style="margin-top:16px"><li class="s-list-callout">一人で使うより、チームで使うほうが効果は何倍にも</li></ul>' +
+      '<div class="s-callout" style="margin-top:.8cqw">AIは「文章を作る担当」。<strong>事実確認は「人間の担当」です。</strong></div>' +
       '</div></section>';
   }
 
   function slide37() {
-    return '<section class="slide" data-section="part3" data-title="PART03 まとめ" data-notes="PART03のまとめです。AIは日常業務の8割をカバーできます。メール・SNS・議事録・提案書・採用・クレーム・商品説明・マニュアル、すべてに使えます。使ったプロンプトは保存して資産にしていきましょう。">' +
-      H('PART 03 まとめ') +
-      '<div class="slide-content"><ul class="s-list">' +
-      '<li class="s-list-callout">AIは日常業務の8割をカバーできる万能アシスタント</li>' +
-      '<li class="s-list-arrow">メール / SNS / 議事録 / 提案書 / 採用 / クレーム / 商品説明 / マニュアル</li>' +
-      '<li class="s-list-callout">使ったプロンプトは必ず保存してライブラリ化する</li>' +
-      '<li class="s-list-callout">チームで共有すると効果が何倍にも広がる</li>' +
-      '</ul></div></section>';
-  }
-
-  /* --- PART 04 --- */
-
-  function slide38() {
-    return '<section class="slide slide-section" data-section="part4" data-title="PART 04" data-notes="">' +
-      '<div class="slide-content"><div class="s-section-accent-bar"></div>' +
-      '<div class="s-section-chapter">PART 04</div>' +
-      '<h1 class="s-section-title">業種別<br>活用事例</h1>' +
-      '<p class="s-section-lead">あなたの業種ではどう使う？</p></div></section>';
-  }
-
-  function slide39() {
-    return '<section class="slide" data-section="part4" data-title="飲食店・カフェ" data-notes="飲食店やカフェでの活用事例です。Instagramのメニュー紹介投稿、口コミへの返信文、季節限定メニューの告知文など、毎日のSNS更新に使えます。">' +
-      H('飲食店・カフェ の活用事例') +
-      '<div class="slide-content"><ul class="s-list">' +
-      '<li class="s-list-callout">Instagramのメニュー紹介投稿を量産</li>' +
-      '<li class="s-list-arrow">「本日のランチメニューをインスタ映えする文章で紹介して」</li>' +
-      '<li class="s-list-arrow">Googleマップ口コミへの返信文を丁寧に作成</li>' +
-      '<li class="s-list-arrow">季節限定メニューの告知チラシ文章</li>' +
-      '<li class="s-list-head">→ 毎日のSNS更新の悩みが解消</li>' +
-      '</ul></div></section>';
-  }
-
-  function slide40() {
-    return '<section class="slide" data-section="part4" data-title="小売・雑貨店" data-notes="小売・雑貨店での活用事例です。商品のポップ文章、セールの告知文、新商品紹介メールなどに活用できます。">' +
-      H('小売・雑貨店 の活用事例') +
-      '<div class="slide-content"><ul class="s-list">' +
-      '<li class="s-list-callout">商品POPの文章をAIが作成</li>' +
-      '<li class="s-list-arrow">「この雑貨の特徴を伝えるPOP文を3パターン作って」</li>' +
-      '<li class="s-list-arrow">セール・新商品告知のSNS投稿</li>' +
-      '<li class="s-list-arrow">メールマガジン・ニュースレターの下書き</li>' +
-      '<li class="s-list-head">→ 商品説明に悩む時間をゼロにできる</li>' +
-      '</ul></div></section>';
-  }
-
-  function slide41() {
-    return '<section class="slide" data-section="part4" data-title="美容サロン" data-notes="美容サロンでの活用事例です。施術メニューの紹介文、お客様へのリマインドメッセージ、口コミへの返信などに使えます。">' +
-      H('美容サロン の活用事例') +
-      '<div class="slide-content"><ul class="s-list">' +
-      '<li class="s-list-callout">施術メニューの魅力を伝えるInstagram投稿</li>' +
-      '<li class="s-list-arrow">「〇〇コースの魅力を優しい文体で紹介して」</li>' +
-      '<li class="s-list-arrow">来店前のリマインドLINEメッセージ</li>' +
-      '<li class="s-list-arrow">口コミ返信文（丁寧&amp;感謝が伝わるトーン）</li>' +
-      '<li class="s-list-head">→ 女性向けの柔らかい文体も得意分野</li>' +
-      '</ul></div></section>';
-  }
-
-  function slide42() {
-    return '<section class="slide" data-section="part4" data-title="士業・コンサル" data-notes="士業やコンサルタントでの活用事例です。提案書の文章、ニュースレター、専門用語をわかりやすく翻訳して伝える使い方が特に効果的です。">' +
-      H('士業・コンサル の活用事例') +
-      '<div class="slide-content"><ul class="s-list">' +
-      '<li class="s-list-callout">専門用語をわかりやすく翻訳して伝える</li>' +
-      '<li class="s-list-arrow">「この法改正の内容を経営者向けにわかりやすく説明して」</li>' +
-      '<li class="s-list-arrow">提案書・報告書の文章下書き</li>' +
-      '<li class="s-list-arrow">メールマガジン・ニュースレターの執筆</li>' +
-      '<li class="s-list-head">→ 難しい内容をわかりやすく届けるのが得意</li>' +
-      '</ul></div></section>';
-  }
-
-  function slide43() {
-    return '<section class="slide" data-section="part4" data-title="建設・工務店" data-notes="建設・工務店での活用事例です。施工事例の紹介文、お客様へのアフターフォローメール、求人票の作成などに使えます。">' +
-      H('建設・工務店 の活用事例') +
-      '<div class="slide-content"><ul class="s-list">' +
-      '<li class="s-list-callout">施工事例の紹介文をわかりやすく作成</li>' +
-      '<li class="s-list-arrow">「〇〇の施工事例をホームページ掲載用に紹介して」</li>' +
-      '<li class="s-list-arrow">お客様へのアフターフォローメール文</li>' +
-      '<li class="s-list-arrow">現場スタッフ向け安全管理マニュアルの整理</li>' +
-      '<li class="s-list-head">→ 技術を言葉にするのが苦手でもAIが代わりに</li>' +
-      '</ul></div></section>';
-  }
-
-  function slide44() {
-    return '<section class="slide" data-section="part4" data-title="教室・スクール" data-notes="教室やスクールでの活用事例です。体験レッスンの案内文、保護者へのお知らせ、カリキュラム紹介文などに使えます。">' +
-      H('教室・スクール の活用事例') +
-      '<div class="slide-content"><ul class="s-list">' +
-      '<li class="s-list-callout">体験レッスンの案内文で入会者を増やす</li>' +
-      '<li class="s-list-arrow">「〇〇教室の体験レッスン案内文を保護者向けに作って」</li>' +
-      '<li class="s-list-arrow">生徒・保護者向けのお知らせ・ニュースレター</li>' +
-      '<li class="s-list-arrow">レッスンの魅力を伝えるInstagram投稿</li>' +
-      '<li class="s-list-head">→ 「通わせたい！」と思わせる文章をAIが生成</li>' +
-      '</ul></div></section>';
-  }
-
-  function slide45() {
-    return '<section class="slide" data-section="part4" data-title="介護・福祉" data-notes="介護・福祉事業での活用事例です。ご家族への月次レポート文章、求人票、研修資料の作成などに使えます。個人情報に注意しながら使うことが前提ですが、定型的な文章の作成は大幅に効率化できます。">' +
-      H('介護・福祉 の活用事例') +
-      '<div class="slide-content"><ul class="s-list">' +
-      '<li class="s-list-callout">ご家族向け月次レポートの文章を効率化</li>' +
-      '<li class="s-list-arrow">「以下の状況をご家族向けの温かい文体で報告文にして」</li>' +
-      '<li class="s-list-arrow">スタッフ研修資料・業務手順書の整理</li>' +
-      '<li class="s-list-arrow">求人票の文章（介護の魅力が伝わるように）</li>' +
-      '<li class="s-list-head">→ 個人情報は入力せず「利用者Aさん」などで代替</li>' +
-      '</ul></div></section>';
-  }
-
-  function slide46() {
-    return '<section class="slide" data-section="part4" data-title="ECショップ" data-notes="ECショップでの活用事例です。商品説明文、レビュー返信、メールマガジンなどに使えます。大量の商品説明文を一気に作ることもできるので、商品数が多いショップほど効果を実感しやすいです。">' +
-      H('ECショップ・通販 の活用事例') +
-      '<div class="slide-content"><ul class="s-list">' +
-      '<li class="s-list-callout">大量の商品説明文を一気に作成</li>' +
-      '<li class="s-list-arrow">「〇〇という商品の特徴を魅力的な商品説明文にして」</li>' +
-      '<li class="s-list-arrow">レビュー・口コミへの返信文</li>' +
-      '<li class="s-list-arrow">カート落ちフォローメール・リピーター向けメルマガ</li>' +
-      '<li class="s-list-head">→ 商品数が多いほどコスパが良い</li>' +
-      '</ul></div></section>';
-  }
-
-  function slide47() {
-    return '<section class="slide" data-section="part4" data-title="あなたの業種に当てはめると？" data-notes="今見てきた事例を参考に、あなたの業種では何に使えそうでしょうか。どんな業種でも、文章を書く作業が発生する場面なら必ずAIが役に立ちます。">' +
-      H('あなたの業種に当てはめてみましょう') +
-      '<div class="slide-content"><ul class="s-list">' +
-      '<li class="s-list-callout">文章を書く作業が発生する場面 → AIが必ず役に立つ</li>' +
-      '<li class="s-list-arrow">定期的に書いている文章は何ですか？</li>' +
-      '<li class="s-list-arrow">苦手・面倒に感じている文章作業は何ですか？</li>' +
-      '<li class="s-list-arrow">スタッフが毎回やり方を聞いてくる作業は何ですか？</li>' +
-      '<li class="s-list-head">→ その作業、まずAIに試してみてください</li>' +
-      '</ul></div></section>';
-  }
-
-  function slide48() {
-    return '<section class="slide" data-section="part4" data-title="PART04 まとめ" data-notes="PART04のまとめです。どの業種でも、文章を書く場面があればAIが使えます。まず自分のビジネスで一番多く書いている文章を特定して、そこからAIを試してみましょう。">' +
-      H('PART 04 まとめ') +
-      '<div class="slide-content"><ul class="s-list">' +
-      '<li class="s-list-callout">どの業種でも「文章を書く場面」があればAIが使える</li>' +
-      '<li class="s-list-arrow">まず自分のビジネスで「一番よく書く文章」を特定する</li>' +
-      '<li class="s-list-arrow">その文章のプロンプトをひとつ作ることが第一歩</li>' +
-      '<li class="s-list-head">→ 小さく始めて、徐々に広げていく</li>' +
-      '</ul></div></section>';
-  }
-
-  /* --- PART 05 --- */
-
-  function slide49() {
-    return '<section class="slide slide-section" data-section="part5" data-title="PART 05" data-notes="">' +
-      '<div class="slide-content"><div class="s-section-accent-bar"></div>' +
-      '<div class="s-section-chapter">PART 05</div>' +
-      '<h1 class="s-section-title">よくある失敗と<br>その解決策</h1>' +
-      '<p class="s-section-lead">知っておけば怖くない</p></div></section>';
-  }
-
-  function slide50() {
-    return '<section class="slide" data-section="part5" data-title="失敗①結果が使えない" data-notes="一番多い失敗は、出てきた文章が使えないというものです。これはプロンプトに情報が足りていないことが原因です。解決策はシンプルで、もっと具体的に教えてとAIに追加で指示するだけです。">' +
-      H('失敗① 出てきた文章が使えない') +
-      '<div class="slide-content">' +
-      '<div class="s-risk-list"><div class="s-risk-item">' +
-      '<div class="s-risk-header"><span class="s-risk-badge high">よくある</span><span class="s-risk-title">出力が抽象的すぎる・的外れな内容になる</span></div>' +
-      '<div class="s-risk-body">原因：プロンプトに業種・状況・条件の情報が足りていない<div class="s-risk-proposal">解決策：「もっと具体的に」「〇〇向けに書き直して」と追加指示する</div></div>' +
-      '</div></div>' +
-      '<ul class="s-list" style="margin-top:12px"><li class="s-list-callout">一発で完璧を目指さない。対話で精度を上げるのが正解</li></ul>' +
+    return '<section class="slide" data-section="part3" data-title="安全に使う3つのルール" data-notes="安全に使うための3つのルールです。個人情報は入力しない、数字や法律は確認する、送信前に自分の目で読む。この3つだけ守れば、安心してAIを活用できます。これだけでほとんどのリスクをカバーできます。">' +
+      H('安全に使う 3つのルール') +
+      '<div class="slide-content"><div class="s-steps">' +
+      '<div class="s-step-row"><div class="s-step-num">①</div><div class="s-step-text"><strong>個人情報は入力しない</strong> — お客様の名前・住所・電話番号はNG</div></div>' +
+      '<div class="s-step-row"><div class="s-step-num">②</div><div class="s-step-text"><strong>数字・法律は自分で確認</strong> — AIの出力をそのまま信じない</div></div>' +
+      '<div class="s-step-row"><div class="s-step-num">③</div><div class="s-step-text"><strong>送信前に必ず自分で読む</strong> — 最終確認は必ず人間が行う</div></div>' +
+      '</div>' +
+      '<ul class="s-list" style="margin-top:1cqw"><li class="s-list-callout">この3つさえ守れば、安心してAIを使い続けられます</li></ul>' +
       '</div></section>';
   }
 
-  /* --- PART 05 続き --- */
+  function slide38() {
+    return '<section class="slide" data-section="part3" data-title="PART03 まとめ" data-notes="PART03のまとめです。メール返信・SNS投稿・議事録まとめ、どれもコピペだけで使えましたね。続き言葉で精度を上げる。フィードバックループで対話しながら磨く。数字・法律は確認する。個人情報は入力しない。この流れを覚えておいてください。">' +
+      H('PART 03 まとめ') +
+      '<div class="slide-content"><ul class="s-list">' +
+      '<li class="s-list-callout">メール返信・SNS投稿・議事録まとめ — コピペだけで使えた</li>' +
+      '<li class="s-list-callout">「もっと〇〇して」の続き言葉で精度アップできる</li>' +
+      '<li class="s-list-callout">フィードバックループで対話を重ねると100点に近づく</li>' +
+      '<li class="s-list-callout">数字・法律は自分で確認。個人情報は入力しない</li>' +
+      '</ul></div></section>';
+  }
+
+  /* ===================================================
+     PART 04 — あなたの業種で使い倒す
+     =================================================== */
+
+  function slide39() {
+    return '<section class="slide slide-section" data-section="part4" data-title="PART 04" data-notes="">' +
+      '<div class="slide-content"><div class="s-section-accent-bar"></div>' +
+      '<div class="s-section-chapter">PART 04</div>' +
+      '<h1 class="s-section-title">あなたの業種で<br>使い倒す！</h1>' +
+      '<p class="s-section-lead">業種別のプロンプト例を今日持ち帰る</p>' +
+      '</div></section>';
+  }
+
+  function slide40() {
+    return '<section class="slide" data-section="part4" data-title="飲食店・カフェ" data-notes="飲食店やカフェの方向けです。毎日のInstagram更新、Googleマップの口コミ返信、季節メニューの告知文。コピーして業種・商品名を入れ替えてください。">' +
+      H('飲食店・カフェ の活用例') +
+      '<div class="slide-content">' +
+      P('あなたは飲食店のSNSマーケティングの専門家です。\n\n私は【地域】の【カフェ・ランチ店などの業態】です。\n今月のおすすめは【商品名・メニュー名】です。\n\nInstagram用の投稿文を2パターン作ってください。\n各150文字以内、ハッシュタグ5個つきで。') +
+      '<ul class="s-list" style="margin-top:.6cqw"><li class="s-list-arrow">口コミ返信・メニュー告知・スタッフ募集文にも使えます</li></ul>' +
+      '</div></section>';
+  }
+
+  function slide41() {
+    return '<section class="slide" data-section="part4" data-title="小売・雑貨店" data-notes="小売・雑貨店の方向けです。商品POPの文章、セールの告知、メールマガジンなどに使えます。">' +
+      H('小売・雑貨店 の活用例') +
+      '<div class="slide-content">' +
+      P('あなたはリテールマーケティングの専門家です。\n\n私は【地域】で【雑貨・アパレルなどの業態】を\n経営しています。\n紹介したい商品：【商品名・特徴】\nターゲット：【どんなお客様向けか】\n\nSNS投稿文と商品POP用の一言コピーを\n各2パターンずつ作ってください。') +
+      '<ul class="s-list" style="margin-top:.6cqw"><li class="s-list-arrow">セール告知・新商品紹介・メルマガにも応用できます</li></ul>' +
+      '</div></section>';
+  }
+
+  function slide42() {
+    return '<section class="slide" data-section="part4" data-title="美容サロン" data-notes="美容・エステ・ネイルサロンの方向けです。施術メニューの紹介文、来店後のフォローメッセージ、口コミへのお礼返信文などに使えます。">' +
+      H('美容サロン の活用例') +
+      '<div class="slide-content">' +
+      P('あなたは美容サロンのSNS・集客の専門家です。\n\n私は【地域】で【ヘアサロン・エステ・ネイルなど】を\n運営しています。\n紹介したいメニュー：【メニュー名・特徴・価格帯】\n\n女性客に響くInstagram投稿文を2パターンと\nGoogleマップ口コミへの返信例を1つ作ってください。') +
+      '<ul class="s-list" style="margin-top:.6cqw"><li class="s-list-arrow">来店前リマインドLINEメッセージにも応用できます</li></ul>' +
+      '</div></section>';
+  }
+
+  function slide43() {
+    return '<section class="slide" data-section="part4" data-title="建設・工務店" data-notes="建設・工務店の方向けです。施工事例の紹介文、アフターフォローメール、求人票の作成などに使えます。技術は得意でも文章は苦手、という方にとくに効果的です。">' +
+      H('建設・工務店 の活用例') +
+      '<div class="slide-content">' +
+      P('あなたは建設業のマーケティングと採用の専門家です。\n\n私は【地域】で【リフォーム・新築・内装など】を\n行う工務店です。\n\n①ホームページ掲載用の施工事例紹介文（200文字）\n②スタッフ向け求人票のキャッチコピーと仕事内容\n\nの2つを作ってください。') +
+      '<ul class="s-list" style="margin-top:.6cqw"><li class="s-list-arrow">アフターフォームメール・現場安全マニュアルにも使えます</li></ul>' +
+      '</div></section>';
+  }
+
+  function slide44() {
+    return '<section class="slide" data-section="part4" data-title="士業・コンサル" data-notes="士業・コンサルタントの方向けです。専門用語をわかりやすく翻訳して伝える、提案書の文章下書き、ニュースレターなどに効果的です。">' +
+      H('士業・コンサル の活用例') +
+      '<div class="slide-content">' +
+      P('あなたはビジネス文書と分かりやすい説明が得意な\nコンサルタントです。\n\n私は【税理士・社労士・行政書士などの業種】です。\n\n以下の専門的な内容を、\n経営者（IT・法律の知識なし）向けに\nわかりやすく説明する文章に書き直してください。\n\n---専門的な内容をここに貼り付ける---') +
+      '<ul class="s-list" style="margin-top:.6cqw"><li class="s-list-arrow">ニュースレター・提案書・セミナー案内文にも使えます</li></ul>' +
+      '</div></section>';
+  }
+
+  function slide45() {
+    return '<section class="slide" data-section="part4" data-title="ワーク④自分の業種で" data-notes="最後のワークです。あなたの業種に合わせたプロンプトを作ってみましょう。このテンプレートの【】の部分をあなたの情報に変えるだけで完成します。これがあなたオリジナルの最初のプロンプトになります。">' +
+      H('ワーク④ — あなたの業種で使えるプロンプトを作ろう！') +
+      '<div class="slide-content">' +
+      P('あなたは私のビジネスをよく知る優秀なアシスタントです。\n\n【私のビジネス情報】\n業種：___\n主な商品・サービス：___\nターゲット顧客：___\n今一番困っていること：___\n\n上の情報をもとに、私が今すぐ試せる\nAIの活用アイデアを5つ提案してください。') +
+      '</div></section>';
+  }
+
+  function slide46() {
+    return '<section class="slide" data-section="part4" data-title="ワーク④実践" data-notes="【】の部分をあなたのビジネス情報に変えて試してみてください。AIが5つのアイデアを出してくれます。全部試す必要はありません。一番できそうなものひとつだけ、今週試してみてください。それだけでOKです。">' +
+      H('ワーク④ — 今週試すアイデアを1つ選ぼう！') +
+      '<div class="slide-content"><ul class="s-list">' +
+      '<li class="s-list-callout">AIが出した5つのアイデアを確認してください</li>' +
+      '<li class="s-list-arrow">全部やろうとしなくていい</li>' +
+      '<li class="s-list-arrow">「一番できそう」「一番面白そう」な1つだけ選ぶ</li>' +
+      '<li class="s-list-head">→ その1つを今週試してみることが、最初のゴールです</li>' +
+      '</ul>' +
+      '<div class="s-callout" style="margin-top:.8cqw">選んだアイデアを隣の方に教えてあげてください！</div>' +
+      '</div></section>';
+  }
+
+  /* ===================================================
+     ROI・クロージング
+     =================================================== */
+
+  function slide47() {
+    return '<section class="slide slide-metric" data-section="closing" data-title="ROI試算" data-notes="数字でお伝えします。たとえばメール作成。一通書くのに平均30分かかっているとします。AIを使うと5分で済む。週5通書く方なら、週に125分、月に約500分、つまり月8時間以上の時間が節約できます。時給3000円で換算すると月24000円分。年間で29万円分の時間が返ってきます。">' +
+      '<div class="slide-content slide-content-center">' +
+      '<p class="s-metric-lead">メール作成だけでも、月に</p>' +
+      '<div class="s-metric-value">8<span style="font-size:0.35em">時間</span><span style="font-size:0.25em;color:#fff;font-weight:400;margin-left:.3em">削減</span></div>' +
+      '<p class="s-metric-desc">（週5通 × 25分削減 = 月125分 → 月8時間超）</p>' +
+      '<p class="s-metric-desc" style="margin-top:.5cqw">SNS・議事録・報告書まで広げると…さらに何倍にも</p>' +
+      '<p class="s-metric-source">※ 参考計算値。業種・業務量により異なります</p>' +
+      '</div></section>';
+  }
+
+  function slide48() {
+    return '<section class="slide" data-section="closing" data-title="1日5分の積み重ね" data-notes="1日5分だけAIを使ってみる。この積み重ねが、3ヶ月後には劇的な変化になります。最初の1週間は試す段階。1ヶ月後には定型業務がどんどん速くなる。3ヶ月後にはスタッフへの展開も始められる。今日からその旅が始まります。">' +
+      H('1日5分の積み重ねで変わること') +
+      '<div class="slide-content"><div class="s-steps">' +
+      '<div class="s-step-row"><div class="s-step-num">1週</div><div class="s-step-text"><strong>まず試す</strong> — 1日1つのプロンプトを実際に使ってみる</div></div>' +
+      '<div class="s-step-row"><div class="s-step-num">1ヶ月</div><div class="s-step-text"><strong>定型化</strong> — 使えたプロンプトを保存してライブラリ化する</div></div>' +
+      '<div class="s-step-row"><div class="s-step-num">3ヶ月</div><div class="s-step-text"><strong>チームへ</strong> — スタッフ・家族に広げて効果を何倍にもする</div></div>' +
+      '</div>' +
+      '<div class="s-callout" style="margin-top:.8cqw">最初の一歩は<strong>今日ここで踏み出しています。</strong></div>' +
+      '</div></section>';
+  }
+
+  function slide49() {
+    return '<section class="slide slide-section" data-section="closing" data-title="今日からの3ステップ" data-notes="">' +
+      '<div class="slide-content"><div class="s-section-accent-bar"></div>' +
+      '<div class="s-section-chapter">CLOSING</div>' +
+      '<h1 class="s-section-title">今日からの<br>3ステップ</h1>' +
+      '<p class="s-section-lead">帰ってすぐできることを確認しましょう</p>' +
+      '</div></section>';
+  }
+
+  function slide50() {
+    return '<section class="slide" data-section="closing" data-title="Step1 今日帰ったら" data-notes="今日帰ったらやること、たったひとつです。今日使ったプロンプトのうち、一番役に立ちそうなものをスマホのメモ帳かGoogleドキュメントに保存してください。それだけです。保存することで、明日からすぐ使えます。">' +
+      H('Step 1 — 今日帰ったらまずこれをやる') +
+      '<div class="slide-content">' +
+      P('【今日保存するプロンプト テンプレ】\n\nあなたは【役割（例：ビジネス文章の専門家）】です。\n\n私は【あなたの業種・ビジネス概要】を\n経営しています。\n\n【今日一番役に立ったお願い内容】を\n【欲しい形式・パターン数】で作ってください。') +
+      '<ul class="s-list" style="margin-top:.8cqw"><li class="s-list-callout">このテンプレをコピーしてメモ帳に保存するだけでOK！</li></ul>' +
+      '</div></section>';
+  }
 
   function slide51() {
-    return '<section class="slide" data-section="part5" data-title="失敗②毎回ゼロから入力" data-notes="毎回ゼロからプロンプトを書いている方は、その作業を見直してください。一度うまくいったプロンプトは必ず保存しておきましょう。保存して使い回すことで、AIの活用効率が劇的に上がります。">' +
-      H('失敗② 毎回ゼロからプロンプトを書いている') +
-      '<div class="slide-content">' +
-      '<div class="s-risk-list"><div class="s-risk-item">' +
-      '<div class="s-risk-header"><span class="s-risk-badge medium">もったいない</span><span class="s-risk-title">毎回同じ作業をゼロから繰り返している</span></div>' +
-      '<div class="s-risk-body">原因：うまくいったプロンプトを保存していない<div class="s-risk-proposal">解決策：使うたびにメモ帳・Notionに保存してライブラリ化する</div></div>' +
-      '</div></div>' +
-      '<ul class="s-list" style="margin-top:12px"><li class="s-list-callout">プロンプトは資産。保存・蓄積・使い回しが鉄則</li></ul>' +
+    return '<section class="slide" data-section="closing" data-title="Step2 今週中に" data-notes="今週中にやることは3つです。保存したプロンプトを1回使う。使えたら「このプロンプト良かった」とメモを一言足す。そしてもう1種類、別の業務で試してみる。3つとも合わせて30分以内でできます。">' +
+      H('Step 2 — 今週中にこれをやる') +
+      '<div class="slide-content"><div class="s-steps">' +
+      '<div class="s-step-row"><div class="s-step-num">①</div><div class="s-step-text">保存したプロンプトを1回実際の業務で使ってみる</div></div>' +
+      '<div class="s-step-row"><div class="s-step-num">②</div><div class="s-step-text">使えたら「こう変えると良かった」と一言メモを足す</div></div>' +
+      '<div class="s-step-row"><div class="s-step-num">③</div><div class="s-step-text">もう1種類、別の業務（SNS・議事録など）でも試してみる</div></div>' +
+      '</div>' +
+      '<div class="s-callout" style="margin-top:.8cqw">3つ合わせて<strong>30分以内</strong>でできます。</div>' +
       '</div></section>';
   }
 
   function slide52() {
-    return '<section class="slide" data-section="part5" data-title="失敗③AIが嘘をつく" data-notes="AIが事実と異なる情報を生成することがあります。これをハルシネーションといいます。特に数字・固有名詞・法律情報は必ず自分で確認してください。AIは文章の構造を作るのが得意ですが、事実確認は人間がする必要があります。">' +
-      H('失敗③ AIが嘘をついた（ハルシネーション）') +
-      '<div class="slide-content">' +
-      '<div class="s-risk-list"><div class="s-risk-item">' +
-      '<div class="s-risk-header"><span class="s-risk-badge high">要注意</span><span class="s-risk-title">AIが自信満々に間違った情報を提供することがある</span></div>' +
-      '<div class="s-risk-body">特に危険：数字・法律・固有名詞・統計データ<div class="s-risk-proposal">対策：数字・法律・固有名詞は必ず自分で確認する。AIは「文章を作る」のが仕事、「事実を保証する」のは人間の仕事</div></div>' +
-      '</div></div>' +
-      '</div></section>';
+    return '<section class="slide" data-section="closing" data-title="Step3 1ヶ月後には" data-notes="1ヶ月後には、こんな状態になっています。何種類かのプロンプトが手元にある。定型業務の時間が目に見えて短くなっている。周りの人に教えてあげたくなっている。今日から始めれば、1ヶ月後には全部体験できます。">' +
+      H('Step 3 — 1ヶ月後にこれができている') +
+      '<div class="slide-content"><div class="s-point-list">' +
+      '<div class="s-point-row"><div class="s-point-badge">1</div><div class="s-point-content"><div class="s-point-title">手元に5〜10個の「使えるプロンプト」が揃っている</div><div class="s-point-desc">あなただけの業種特化プロンプトライブラリの完成</div></div></div>' +
+      '<div class="s-point-row"><div class="s-point-badge">2</div><div class="s-point-content"><div class="s-point-title">定型業務の時間が目に見えて短くなっている</div><div class="s-point-desc">メール・SNS・議事録で週に2〜3時間は戻ってくる</div></div></div>' +
+      '<div class="s-point-row"><div class="s-point-badge">3</div><div class="s-point-content"><div class="s-point-title">「スタッフにも使わせたい」と思い始めている</div><div class="s-point-desc">一人から始めて、チームへ広げるタイミング</div></div></div>' +
+      '</div></div></section>';
   }
 
   function slide53() {
-    return '<section class="slide" data-section="part5" data-title="失敗④スタッフに使わせられない" data-notes="スタッフにAIを使わせようとしても、なかなか浸透しないという相談をよく受けます。最初から全員に使わせようとせず、まずAIに興味を持っているスタッフ一人から始めることをお勧めします。">' +
-      H('失敗④ スタッフになかなか浸透しない') +
-      '<div class="slide-content"><div class="s-steps">' +
-      '<div class="s-step-row"><div class="s-step-num">①</div><div><div class="s-step-text">まず自分が使いこなせるようになる（今日がそのスタート）</div></div></div>' +
-      '<div class="s-step-row"><div class="s-step-num">②</div><div><div class="s-step-text">AIに興味があるスタッフを1人だけ選んで、一緒に使ってみる</div></div></div>' +
-      '<div class="s-step-row"><div class="s-step-num">③</div><div><div class="s-step-text">成功事例を作ってから、チーム全体に広げる</div></div></div>' +
+    return '<section class="slide" data-section="closing" data-title="今動く理由" data-notes="最後に一つだけ聞いてください。今日学んだことを明日から使い始めた人と、来月から始めようと思っている人では、1年後に大きな差が生まれます。AI活用は早く始めれば始めるほど、その差が広がります。今日が一番早いスタートラインです。">' +
+      H('今日動き出す理由') +
+      '<div class="slide-content"><div class="s-compare">' +
+      '<div class="s-compare-col positive"><div class="s-compare-badge">今日から始めた場合</div>' +
+      '<div class="s-compare-title">1ヶ月後</div>' +
+      '<ul class="s-compare-items"><li>プロンプトライブラリ完成</li><li>定型業務が速くなっている</li><li>スタッフへ展開スタート</li></ul></div>' +
+      '<div class="s-compare-col neutral"><div class="s-compare-badge">「来月から始めよう」の場合</div>' +
+      '<div class="s-compare-title">1ヶ月後</div>' +
+      '<ul class="s-compare-items"><li>「まだ始めていない…」</li><li>競合は先に進んでいる</li><li>また来月に先送り…</li></ul></div>' +
       '</div>' +
-      '<ul class="s-list" style="margin-top:16px"><li class="s-list-callout">全員一斉導入より「1人の成功事例」が最強の説得力</li></ul>' +
+      '<div class="s-callout" style="margin-top:.8cqw"><strong>今日が、あなたにとって一番早いスタートラインです。</strong></div>' +
       '</div></section>';
   }
 
   function slide54() {
-    return '<section class="slide" data-section="part5" data-title="失敗⑤セキュリティが心配" data-notes="AIにどこまでの情報を入力してよいかわからないという声をよく聞きます。基本的なルールは、顧客の個人情報・機密情報・社外秘の数字はAIに入力しないことです。文章の構造や一般的なビジネス課題の解決策を聞くのは問題ありません。">' +
-      H('失敗⑤ セキュリティが心配で踏み出せない') +
-      '<div class="slide-content"><ul class="s-list">' +
-      '<li class="s-list-callout">入力してはいけないもの</li>' +
-      '<li class="s-list-arrow">顧客の氏名・住所・電話番号などの個人情報</li>' +
-      '<li class="s-list-arrow">社外秘の売上・財務数字</li>' +
-      '<li class="s-list-arrow">取引先との機密契約内容</li>' +
-      '<li class="s-list-callout">入力してOKなもの</li>' +
-      '<li class="s-list-arrow">業種・サービス概要・一般的なビジネス課題</li>' +
-      '<li class="s-list-arrow">架空のシナリオ・サンプルデータで置き換えた情報</li>' +
-      '</ul></div></section>';
+    return '<section class="slide" data-section="closing" data-title="継続フォロー" data-notes="今日で終わりではありません。このセミナーの参加者の方には、継続してサポートする場を用意しています。プロンプトを試してみてわからないこと、うまくいかないことがあれば、ぜひ活用してください。">' +
+      H('継続サポートのご案内') +
+      '<div class="slide-content"><div class="s-steps">' +
+      '<div class="s-step-row"><div class="s-step-num">①</div><div class="s-step-text"><strong>LINEグループ</strong> — 参加者同士で質問・活用事例をシェアできる場</div></div>' +
+      '<div class="s-step-row"><div class="s-step-num">②</div><div class="s-step-text"><strong>プロンプト資料PDF</strong> — 今日使ったプロンプト集を後でお渡しします</div></div>' +
+      '<div class="s-step-row"><div class="s-step-num">③</div><div class="s-step-text"><strong>次回セミナー</strong> — 「実践編：プロンプトを業務に組み込む」開催予定</div></div>' +
+      '</div>' +
+      '<div class="s-callout" style="margin-top:.8cqw">一人で悩まないでください。<strong>一緒に学ぶ仲間がいます。</strong></div>' +
+      '</div></section>';
   }
 
   function slide55() {
-    return '<section class="slide" data-section="part5" data-title="安全に使う3つのルール" data-notes="AIを安全に使うための3つのルールです。個人情報は入力しない、数字・法律は必ず確認する、送信前に自分の目で読む。この3つさえ守れば、安心してAIを活用できます。">' +
-      H('安全に使う 3つのルール') +
-      '<div class="slide-content"><div class="s-steps">' +
-      '<div class="s-step-row"><div class="s-step-num">①</div><div><div class="s-step-text"><strong>個人情報は入力しない</strong> — 顧客名・住所・電話番号はNG</div></div></div>' +
-      '<div class="s-step-row"><div class="s-step-num">②</div><div><div class="s-step-text"><strong>数字・法律は必ず確認する</strong> — AIの出力をそのまま信じない</div></div></div>' +
-      '<div class="s-step-row"><div class="s-step-num">③</div><div><div class="s-step-text"><strong>送信前に自分の目で読む</strong> — 最終確認は必ず人間が行う</div></div></div>' +
+    return '<section class="slide" data-section="closing" data-title="CTA" data-notes="今日一つだけお願いです。帰ってから1時間以内にスマホを開いて、今日使ったプロンプトを1回だけ自分のビジネスで試してみてください。それだけです。たった1回の体験が、あなたのAI活用の第一歩になります。">' +
+      H('今日、帰って1時間以内にこれをやろう') +
+      '<div class="slide-content">' +
+      '<div class="s-flow">' +
+      '<div class="s-flow-step"><div class="s-flow-num">①</div><div class="s-flow-label">開く</div><div class="s-flow-desc">ChatGPT か<br>Gemini を開く</div></div>' +
+      '<div class="s-flow-step"><div class="s-flow-num">②</div><div class="s-flow-label">貼る</div><div class="s-flow-desc">今日気に入った<br>プロンプトを貼る</div></div>' +
+      '<div class="s-flow-step"><div class="s-flow-num">③</div><div class="s-flow-label">使う</div><div class="s-flow-desc">1回だけ<br>実際に試す</div></div>' +
       '</div>' +
-      '<ul class="s-list" style="margin-top:16px"><li class="s-list-callout">この3つを守れば安心してAIを活用できる</li></ul>' +
+      '<div class="s-callout" style="margin-top:1.2cqw"><strong>たった1回の体験が、あなたのAI活用の第一歩です。</strong></div>' +
       '</div></section>';
   }
 
   function slide56() {
-    return '<section class="slide" data-section="part5" data-title="AIへの期待値の設定" data-notes="AIはすごく優秀なアシスタントですが、万能ではありません。文章を書く、アイデアを出す、情報を整理する、翻訳するのは得意。でも、最終判断・責任を取る・感情を読む・最新情報を確認するのは苦手です。得意不得意を理解して使うことが大切です。">' +
-      H('AIに期待できること・できないこと') +
-      '<div class="slide-content"><div class="s-compare">' +
-      '<div class="s-compare-col positive"><div class="s-compare-badge">得意なこと</div>' +
-      '<div class="s-compare-title">AIに任せる</div>' +
-      '<ul class="s-compare-items"><li>文章を書く・整える</li><li>アイデアを大量に出す</li><li>情報を整理・構造化する</li><li>翻訳・言い換え</li></ul></div>' +
-      '<div class="s-compare-col negative"><div class="s-compare-badge">苦手なこと</div>' +
-      '<div class="s-compare-title">人間が担当する</div>' +
-      '<ul class="s-compare-items"><li>最終判断・責任を取る</li><li>感情・空気を読む</li><li>最新情報の確認</li><li>数字・法律の保証</li></ul></div>' +
-      '</div></div></section>';
+    return '<section class="slide slide-impact" data-section="closing" data-title="最後のメッセージ" data-notes="今日ここに来てくださったみなさんに、もう一度お伝えします。（少し間）コピペひとつで、仕事が変わる。今日体験していただいたことが、その証拠です。難しくありませんでした。特別な知識も必要ありませんでした。あとは使い続けるだけです。あなたのビジネスが、少しでも楽に、少しでも楽しくなることを願っています。">' +
+      '<div class="slide-content slide-content-center">' +
+      '<p class="s-impact-main">コピペひとつで、<br>仕事が変わる。</p>' +
+      '<p class="s-impact-sub">今日、その第一歩を踏み出しました。</p>' +
+      '</div></section>';
   }
 
   function slide57() {
-    return '<section class="slide" data-section="part5" data-title="PART05 まとめ" data-notes="PART05のまとめです。一発で完璧を求めない、プロンプトは保存する、数字と法律は自分で確認する、個人情報は入力しない。この4点を守れば安心してAIを使い続けられます。">' +
-      H('PART 05 まとめ') +
-      '<div class="slide-content"><ul class="s-list">' +
-      '<li class="s-list-callout">一発で完璧を求めない — 対話で精度を上げるのが正解</li>' +
-      '<li class="s-list-callout">使えたプロンプトは必ず保存する — 資産化が鉄則</li>' +
-      '<li class="s-list-callout">数字・法律は必ず自分で確認する</li>' +
-      '<li class="s-list-callout">個人情報・機密情報はAIに入力しない</li>' +
-      '</ul></div></section>';
+    return '<section class="slide slide-ending" data-section="closing" data-title="ありがとうございました" data-notes="本日はご参加いただき、本当にありがとうございました。これからもAI活用で困ったことがあれば、いつでも声をかけてください。では質疑応答の時間にしましょう。どんなことでも聞いてください。">' +
+      '<div class="slide-content slide-content-center">' +
+      '<div class="s-ending-main">ご参加ありがとうございました</div>' +
+      '<div class="s-ending-bar"></div>' +
+      '<div class="s-ending-sub">もらったプロンプトを使い倒そう！<br>有限会社アートソウル ｜ 上村 桂右</div>' +
+      '</div></section>';
   }
 
-  /* --- PART 06 --- */
+  /* ===================================================
+     Q&A — よくある質問
+     =================================================== */
 
   function slide58() {
-    return '<section class="slide slide-section" data-section="part6" data-title="PART 06" data-notes="">' +
+    return '<section class="slide slide-section" data-section="qa" data-title="Q&A" data-notes="">' +
       '<div class="slide-content"><div class="s-section-accent-bar"></div>' +
-      '<div class="s-section-chapter">PART 06</div>' +
-      '<h1 class="s-section-title">もっと使い倒す！<br>上級テクニック</h1>' +
-      '<p class="s-section-lead">コピペの次のステップへ</p></div></section>';
+      '<div class="s-section-chapter">Q &amp; A</div>' +
+      '<h1 class="s-section-title">質問タイム</h1>' +
+      '<p class="s-section-lead">どんなことでも気軽に聞いてください</p>' +
+      '</div></section>';
   }
 
   function slide59() {
-    return '<section class="slide" data-section="part6" data-title="カスタム指示の設定" data-notes="ChatGPTにはカスタム指示という機能があります。毎回入力しなくても、自分の業種や好みの文体をAIに覚えさせておける機能です。一度設定すると、毎回のプロンプトが短くなります。">' +
-      H('カスタム指示 — 毎回入力しない仕組みを作る') +
-      '<div class="slide-content"><div class="s-steps">' +
-      '<div class="s-step-row"><div class="s-step-num">①</div><div><div class="s-step-text">ChatGPTの設定 →「カスタム指示」を開く</div></div></div>' +
-      '<div class="s-step-row"><div class="s-step-num">②</div><div><div class="s-step-text">「私は〇〇業の経営者です。〜を大切にしています」と入力</div></div></div>' +
-      '<div class="s-step-row"><div class="s-step-num">③</div><div><div class="s-step-text">設定後は毎回の説明が不要になり、プロンプトが短くなる</div></div></div>' +
-      '</div>' +
-      '<ul class="s-list" style="margin-top:16px"><li class="s-list-callout">一度設定するだけで、AIがあなたを知っている状態になる</li></ul>' +
-      '</div></section>';
+    return '<section class="slide" data-section="qa" data-title="Q① 無料で使える？" data-notes="よくある質問です。無料で使えますか？という質問ですが、はい使えます。ChatGPTの無料版、Googleのgemini.google.com、どちらも無料でスタートできます。最初は無料版で十分です。使い慣れてきたら有料版を検討してください。">' +
+      H('Q. 無料で使えますか？') +
+      '<div class="slide-content">' +
+      '<div class="s-point-list">' +
+      '<div class="s-point-row"><div class="s-point-badge">A</div><div class="s-point-content"><div class="s-point-title">はい、無料で始められます</div><div class="s-point-desc">ChatGPT（chat.openai.com）の無料版で十分スタートできます</div></div></div>' +
+      '<div class="s-point-row"><div class="s-point-badge">補足</div><div class="s-point-content"><div class="s-point-title">Googleの Gemini（gemini.google.com）も無料</div><div class="s-point-desc">Gmailアカウントがあればすぐ使えます</div></div></div>' +
+      '<div class="s-point-row"><div class="s-point-badge">有料</div><div class="s-point-content"><div class="s-point-title">月2000円〜3000円の有料版は高性能</div><div class="s-point-desc">まず無料版で使い慣れてから検討でOKです</div></div></div>' +
+      '</div></div></section>';
   }
 
   function slide60() {
-    return '<section class="slide" data-section="part6" data-title="プロジェクトで整理する" data-notes="ChatGPTのプロジェクト機能やClaudeのプロジェクト機能を使うと、用途別にAIの会話を整理できます。採用用プロジェクト、SNS用プロジェクトなど分けておくと、使いたい時にすぐ見つかります。">' +
-      H('プロジェクト・フォルダで用途別に整理する') +
-      '<div class="slide-content"><ul class="s-list">' +
-      '<li class="s-list-callout">ChatGPT・Claudeのプロジェクト機能で用途別に管理</li>' +
-      '<li class="s-list-arrow">例：「SNS投稿用」「採用文章用」「お客様対応用」</li>' +
-      '<li class="s-list-arrow">プロジェクトごとに背景情報を設定しておける</li>' +
-      '<li class="s-list-head">→ 使いたい時にすぐ見つかる、散らからない</li>' +
-      '<li class="s-list-sub">→ スタッフと共有プロジェクトを作ることも可能</li>' +
-      '</ul></div></section>';
+    return '<section class="slide" data-section="qa" data-title="Q② スマホで使える？" data-notes="スマホで使えますか？という質問ですが、もちろん使えます。ChatGPTはiPhoneもAndroidもアプリがあります。Geminiも同様です。ブラウザからも使えます。パソコンがなくてもスマホだけで全部できます。">' +
+      H('Q. スマホでも使えますか？') +
+      '<div class="slide-content">' +
+      '<div class="s-point-list">' +
+      '<div class="s-point-row"><div class="s-point-badge">A</div><div class="s-point-content"><div class="s-point-title">はい、スマホだけで全部できます</div><div class="s-point-desc">iPhone・Android 両方対応のアプリがあります</div></div></div>' +
+      '<div class="s-point-row"><div class="s-point-badge">操作</div><div class="s-point-content"><div class="s-point-title">長押し → コピー → 貼り付け でOK</div><div class="s-point-desc">パソコンのCtrl+C / Ctrl+Vと全く同じことがスマホでできます</div></div></div>' +
+      '</div></div></section>';
   }
 
   function slide61() {
-    return '<section class="slide" data-section="part6" data-title="対話で精度を上げる" data-notes="AIとの会話は一問一答ではありません。最初の出力に対してフィードバックを返しながら精度を上げていく対話です。もっと短く、もっと丁寧に、具体例を追加してという指示を重ねるとどんどん良くなります。">' +
-      H('AIと対話して精度を上げる') +
-      '<div class="slide-content"><ul class="s-list">' +
-      '<li class="s-list-callout">最初の出力に対してフィードバックを重ねる</li>' +
-      '<li class="s-list-arrow">「もっと短くして（300文字以内で）」</li>' +
-      '<li class="s-list-arrow">「もっと丁寧な敬語に書き直して」</li>' +
-      '<li class="s-list-arrow">「具体的な数字の例を追加して」</li>' +
-      '<li class="s-list-arrow">「〇〇歳の女性に向けた言い方に変えて」</li>' +
-      '<li class="s-list-head">→ 対話を重ねるほど「思い通りの出力」に近づく</li>' +
-      '</ul></div></section>';
+    return '<section class="slide" data-section="qa" data-title="Q③ 日本語でいいの？" data-notes="プロンプトは日本語で書いていいですか？という質問です。もちろんOKです。英語の方が賢い、という話を聞いたことがある方もいるかもしれませんが、日本語でも全く問題ありません。特に日本向けの文章を作る場合は日本語の方が自然な出力になります。">' +
+      H('Q. プロンプトは日本語でいいの？') +
+      '<div class="slide-content">' +
+      '<div class="s-point-list">' +
+      '<div class="s-point-row"><div class="s-point-badge">A</div><div class="s-point-content"><div class="s-point-title">日本語で全く問題ありません</div><div class="s-point-desc">日本向けの文章を作るなら日本語の方が自然な出力になります</div></div></div>' +
+      '<div class="s-point-row"><div class="s-point-badge">補足</div><div class="s-point-content"><div class="s-point-title">英語が得意な方は英語もOKですが必須ではない</div><div class="s-point-desc">今日のセミナーで使ったプロンプトは全部日本語でした</div></div></div>' +
+      '</div></div></section>';
   }
 
   function slide62() {
-    return '<section class="slide" data-section="part6" data-title="プロンプトを連鎖させる" data-notes="複数のプロンプトをつなげて使う方法があります。最初に構成を作ってもらい、次にその構成を元に本文を書いてもらい、最後に校正してもらうという流れです。工程を分けることで完成度が上がります。">' +
-      H('プロンプトを連鎖させる') +
-      '<div class="slide-content"><div class="s-steps">' +
-      '<div class="s-step-row"><div class="s-step-num">①</div><div><div class="s-step-text">「〇〇についての記事の構成を作って」→ 構成を得る</div></div></div>' +
-      '<div class="s-step-row"><div class="s-step-num">②</div><div><div class="s-step-text">「この構成で本文を書いて」→ 下書きを得る</div></div></div>' +
-      '<div class="s-step-row"><div class="s-step-num">③</div><div><div class="s-step-text">「この文章を校正・改善して」→ 完成度を上げる</div></div></div>' +
-      '</div>' +
-      '<ul class="s-list" style="margin-top:16px"><li class="s-list-callout">工程を分けるほど、クオリティが上がる</li></ul>' +
-      '</div></section>';
+    return '<section class="slide" data-section="qa" data-title="Q④ 使ったら学習される？" data-notes="私が入力したことがAIの学習に使われますか？という質問です。これはサービスの設定次第です。ChatGPTの場合、設定でデータを学習に使わないようにする機能があります。個人情報や機密情報を入力しない、というルールを守っていれば、一般的な業務への活用では問題ないと考えてください。">' +
+      H('Q. 入力した内容がAIに学習される？') +
+      '<div class="slide-content">' +
+      '<div class="s-risk-list">' +
+      '<div class="s-risk-item"><div class="s-risk-header"><span class="s-risk-badge info">回答</span><span class="s-risk-title">サービスの設定で制御できます</span></div>' +
+      '<div class="s-risk-body">ChatGPTは「設定 → データコントロール → モデルの改善に使用しない」でOFF可能<div class="s-risk-proposal">基本ルール：個人情報・社外秘データを入力しなければ一般業務での活用は問題ありません</div></div></div>' +
+      '</div></div></section>';
   }
 
   function slide63() {
-    return '<section class="slide" data-section="part6" data-title="テンプレート化する" data-notes="毎回同じ用途で使うプロンプトはテンプレートにしておきましょう。業種・商品・状況などを【】で囲っておき、使うたびに【】の中だけ書き換えるだけにする。これで使い回しが格段に楽になります。">' +
-      H('プロンプトをテンプレート化する') +
-      '<div class="slide-content"><ul class="s-list">' +
-      '<li class="s-list-callout">毎回変わる部分を【】で囲ったテンプレートを作る</li>' +
-      '<li class="s-list-arrow">例：「私は【業種】を経営しています。【商品/サービス名】の【SNS/チラシ/求人】用の文章を作ってください」</li>' +
-      '<li class="s-list-arrow">使うたびに【】の中だけ書き換えるだけでOK</li>' +
-      '<li class="s-list-head">→ プロンプトを考える時間がゼロになる</li>' +
-      '</ul></div></section>';
-  }
-
-  function slide64() {
-    return '<section class="slide" data-section="part6" data-title="ChatGPT vs Claude vs Gemini" data-notes="主要なAIツールの使い分けについてです。ChatGPTは最も一般的で使いやすい、Geminiはグーグルと連携しやすい、Claudeは長い文章の処理が得意。どれを使っても基本は同じです。まずひとつを使い込むことが大切です。">' +
-      H('ChatGPT / Claude / Gemini — どれを使う？') +
-      '<div class="slide-content"><div class="s-compare">' +
-      '<div class="s-compare-col positive"><div class="s-compare-badge">ChatGPT</div>' +
-      '<div class="s-compare-title">最も定番</div>' +
-      '<ul class="s-compare-items"><li>使いやすい・資料が多い</li><li>画像生成も対応</li></ul></div>' +
-      '<div class="s-compare-col neutral"><div class="s-compare-badge">Gemini</div>' +
-      '<div class="s-compare-title">Google連携</div>' +
-      '<ul class="s-compare-items"><li>GmailやDocと連携</li><li>Google利用者におすすめ</li></ul></div>' +
-      '<div class="s-compare-col neutral"><div class="s-compare-badge">Claude</div>' +
-      '<div class="s-compare-title">長文・精度重視</div>' +
-      '<ul class="s-compare-items"><li>長い文書の処理が得意</li><li>丁寧な回答が特徴</li></ul></div>' +
-      '</div>' +
-      '<ul class="s-list" style="margin-top:12px"><li class="s-list-callout">どれでもOK。まずひとつを使い込むことが最優先</li></ul>' +
-      '</div></section>';
-  }
-
-  function slide65() {
-    return '<section class="slide" data-section="part6" data-title="プロンプト資産の棚卸し" data-notes="3ヶ月に1回は、保存したプロンプトを見直す棚卸しをしましょう。よく使うもの・あまり使わないものを整理して、最新の業務に合わせてアップデートする。プロンプトは生き物なので、育て続けることが大切です。">' +
-      H('プロンプト資産の棚卸し') +
-      '<div class="slide-content"><ul class="s-list">' +
-      '<li class="s-list-callout">3ヶ月に1回、保存プロンプトを見直す</li>' +
-      '<li class="s-list-arrow">よく使うもの → さらに磨いてテンプレート化</li>' +
-      '<li class="s-list-arrow">あまり使わないもの → 削除 or 改善</li>' +
-      '<li class="s-list-arrow">業務変化に合わせて内容をアップデート</li>' +
-      '<li class="s-list-head">→ プロンプトは育て続けることで資産価値が上がる</li>' +
-      '</ul></div></section>';
-  }
-
-  function slide66() {
-    return '<section class="slide" data-section="part6" data-title="経営者のAI戦略" data-notes="AIを経営に組み込む視点を持ちましょう。どの業務をAIに任せ、どの業務は人間が担当するかを意識的に設計することが、これからの経営者に求められるスキルです。">' +
-      H('経営者として持つべきAI戦略') +
-      '<div class="slide-content"><div class="s-steps">' +
-      '<div class="s-step-row"><div class="s-step-num">①</div><div><div class="s-step-text"><strong>AI化できる業務を特定</strong> — 繰り返し・定型・文章系の業務</div></div></div>' +
-      '<div class="s-step-row"><div class="s-step-num">②</div><div><div class="s-step-text"><strong>人間にしかできない業務を守る</strong> — 判断・関係構築・創造</div></div></div>' +
-      '<div class="s-step-row"><div class="s-step-num">③</div><div><div class="s-step-text"><strong>チームのAIリテラシーを上げる</strong> — 経営者が先行して使う</div></div></div>' +
-      '</div>' +
-      '<ul class="s-list" style="margin-top:16px"><li class="s-list-callout">AIを使いこなす経営者と、使えない経営者。差は開く一方</li></ul>' +
-      '</div></section>';
-  }
-
-  function slide67() {
-    return '<section class="slide" data-section="part6" data-title="PART06 まとめ" data-notes="PART06のまとめです。カスタム指示で毎回の入力を減らす、プロジェクトで整理する、対話して精度を上げる、テンプレート化する。これらを組み合わせることでAIが本当の業務パートナーになります。">' +
-      H('PART 06 まとめ') +
-      '<div class="slide-content"><ul class="s-list">' +
-      '<li class="s-list-callout">カスタム指示で「毎回の説明」をゼロにする</li>' +
-      '<li class="s-list-callout">プロジェクト機能で用途別に整理する</li>' +
-      '<li class="s-list-callout">対話を重ねて精度を上げる、テンプレートで使い回す</li>' +
-      '<li class="s-list-arrow">AI活用は「使うほど上手くなる」スキル</li>' +
-      '</ul></div></section>';
-  }
-
-  /* --- PART 07: ライブデモ --- */
-
-  function slide68() {
-    return '<section class="slide slide-section" data-section="part7" data-title="PART 07" data-notes="">' +
-      '<div class="slide-content"><div class="s-section-accent-bar"></div>' +
-      '<div class="s-section-chapter">PART 07</div>' +
-      '<h1 class="s-section-title">ライブデモ</h1>' +
-      '<p class="s-section-lead">百聞は一見に如かず。さあ、AIとおしゃべりしてみましょう！</p></div></section>';
-  }
-
-  function slide69() {
-    return '<section class="slide" data-section="part7" data-title="デモ準備" data-notes="それではいよいよ実際にAIを使ってみましょう。PCを開いてChatGPTまたはGeminiにアクセスしてください。お手元の資料のプロンプトも準備しておいてください。">' +
-      H('まずPC・スマホを開いてください') +
-      '<div class="slide-content"><div class="s-steps">' +
-      '<div class="s-step-row"><div class="s-step-num">①</div><div><div class="s-step-text">ChatGPT（chatgpt.com）またはGemini（gemini.google.com）を開く</div></div></div>' +
-      '<div class="s-step-row"><div class="s-step-num">②</div><div><div class="s-step-text">お手元のプロンプト資料を手元に置いておく</div></div></div>' +
-      '<div class="s-step-row"><div class="s-step-num">③</div><div><div class="s-step-text">新しいチャットを開く</div></div></div>' +
-      '</div>' +
-      '<ul class="s-list" style="margin-top:16px"><li class="s-list-callout">細かい説明や専門用語は使いません。触りながら慣れていきましょう！</li></ul>' +
-      '</div></section>';
-  }
-
-  function slide70() {
-    return '<section class="slide" data-section="part7" data-title="デモ①商品紹介文" data-notes="最初のデモです。まずプロンプトをコピーしてチャットボックスに貼り付けます。業種・商品の部分を自分のビジネスに書き換えてから送信してみましょう。30秒で商品紹介文が完成します。">' +
-      H('デモ① 商品紹介文を作ってみよう') +
-      '<div class="slide-content"><div class="s-steps">' +
-      '<div class="s-step-row"><div class="s-step-num">①</div><div><div class="s-step-text">お手元のプロンプトをコピー（Ctrl+C）</div></div></div>' +
-      '<div class="s-step-row"><div class="s-step-num">②</div><div><div class="s-step-text">チャットボックスに貼り付け（Ctrl+V）</div></div></div>' +
-      '<div class="s-step-row"><div class="s-step-num">③</div><div><div class="s-step-text">【業種・商品名】の部分だけ自分のビジネスに書き換えてEnter</div></div></div>' +
-      '</div>' +
-      '<ul class="s-list" style="margin-top:16px"><li class="s-list-callout">出てきた文章を見て「もっと短く」「もっと丁寧に」と追加指示してみましょう</li></ul>' +
-      '</div></section>';
-  }
-
-  function slide71() {
-    return '<section class="slide" data-section="part7" data-title="デモ②お礼メール" data-notes="次のデモはお礼メールです。相手の名前と感謝の理由をAIに伝えるだけで、丁寧なお礼メールが完成します。実際に試してみてください。">' +
-      H('デモ② お礼メールを作ってみよう') +
-      '<div class="slide-content"><ul class="s-list">' +
-      '<li class="s-list-callout">このプロンプトを貼り付けて試してください</li>' +
-      '<li class="s-list-arrow">「以下の状況でお礼メールを書いてください。相手：〇〇様、お礼の理由：〇〇、トーン：丁寧・温かみのある」</li>' +
-      '<li class="s-list-head">→ 〇〇の部分を自分の状況に書き換えてから送信</li>' +
-      '<li class="s-list-sub">→ 出てきた文章に「件名も追加して」と指示してみましょう</li>' +
-      '</ul></div></section>';
-  }
-
-  function slide72() {
-    return '<section class="slide" data-section="part7" data-title="デモ③SNS投稿3パターン" data-notes="3つ目のデモはSNS投稿文の量産です。お店や商品の特徴を伝えてInstagram投稿を3パターン作ってもらいましょう。どのパターンが自分のお店に合っているか選んでみてください。">' +
-      H('デモ③ SNS投稿を3パターン作ってみよう') +
-      '<div class="slide-content"><ul class="s-list">' +
-      '<li class="s-list-callout">このプロンプトで試してください</li>' +
-      '<li class="s-list-arrow">「私は【業種・店名】を経営しています。【商品・サービス】のInstagram投稿を3パターン作ってください。各200文字以内、ハッシュタグも追加してください」</li>' +
-      '<li class="s-list-head">→ 3パターンの中から好きなものを選ぶだけ</li>' +
-      '<li class="s-list-sub">→ 「もっとカジュアルに」「もっとフォーマルに」と調整も可能</li>' +
-      '</ul></div></section>';
-  }
-
-  function slide73() {
-    return '<section class="slide" data-section="part7" data-title="デモ④プロンプトをカスタマイズ" data-notes="4つ目のデモはプロンプトのカスタマイズです。お手元のプロンプトをAIに見せて、私の業種に合わせてカスタマイズしてと頼んでみましょう。AIが自動でカスタマイズしてくれます。">' +
-      H('デモ④ プロンプト自体をAIにカスタマイズさせる') +
-      '<div class="slide-content"><div class="s-steps">' +
-      '<div class="s-step-row"><div class="s-step-num">①</div><div><div class="s-step-text">お手元のプロンプトをコピーして貼り付ける</div></div></div>' +
-      '<div class="s-step-row"><div class="s-step-num">②</div><div><div class="s-step-text">「私は【業種】です。このプロンプトを私のビジネスに合わせてカスタマイズしてください」と追加</div></div></div>' +
-      '<div class="s-step-row"><div class="s-step-num">③</div><div><div class="s-step-text">カスタマイズされたプロンプトをライブラリに保存する</div></div></div>' +
-      '</div>' +
-      '<ul class="s-list" style="margin-top:16px"><li class="s-list-callout">プロンプトをカスタマイズするのもAIに任せてしまえばいい</li></ul>' +
-      '</div></section>';
-  }
-
-  function slide74() {
-    return '<section class="slide" data-section="part7" data-title="デモ⑤AIに聞いてみる" data-notes="5つ目のデモはAI自身に質問する体験です。使い方がわからないこと、もっとうまく使う方法、他に何に使えるかなど、なんでもAIに聞いてみましょう。AIはあなたのAIアドバイザーにもなれます。">' +
-      H('デモ⑤ わからないことはAIに聞いてみよう') +
-      '<div class="slide-content"><ul class="s-list">' +
-      '<li class="s-list-callout">AIはあなたのAI活用アドバイザーにもなれる</li>' +
-      '<li class="s-list-arrow">「私は〇〇業の経営者です。AIをどんな業務に使うと効果的ですか？」</li>' +
-      '<li class="s-list-arrow">「このプロンプトを改善するには何を追加すればいいですか？」</li>' +
-      '<li class="s-list-arrow">「ChatGPTをもっとうまく使う方法を教えてください」</li>' +
-      '<li class="s-list-head">→ 何でも聞いていい。それがAIとの付き合い方</li>' +
-      '</ul></div></section>';
-  }
-
-  function slide75() {
-    return '<section class="slide" data-section="part7" data-title="自由実験タイム" data-notes="では少し自由に試す時間を取ります。普段の業務で使ってみたいことをAIに入力してみてください。うまくいかなければ追加で指示する、それを繰り返してみましょう。わからないことがあればどんどん質問してください。">' +
-      H('フリータイム — 自分の業務で試してみよう') +
-      '<div class="slide-content"><ul class="s-list">' +
-      '<li class="s-list-callout">今日から使いたい業務に実際に試してみましょう</li>' +
-      '<li class="s-list-arrow">普段書いているメール・SNS・案内文をAIで作ってみる</li>' +
-      '<li class="s-list-arrow">うまくいかなければ「もっと〇〇にして」と追加指示</li>' +
-      '<li class="s-list-arrow">よかったプロンプトはメモに保存しておく</li>' +
-      '<li class="s-list-head">→ 困ったことは隣の方やスタッフと一緒に相談してOK</li>' +
-      '</ul></div></section>';
-  }
-
-  function slide76() {
-    return '<section class="slide" data-section="part7" data-title="PART07 まとめ" data-notes="ライブデモお疲れ様でした。実際に触ってみていかがでしたか？難しくなかったですよね。コピペして、自分の業種に書き換えて、追加指示する。この流れを今日体験できました。">' +
-      H('PART 07 まとめ — 今日体験したこと') +
-      '<div class="slide-content"><ul class="s-list">' +
-      '<li class="s-list-callout">コピペして → 業種を書き換えて → Enterを押す</li>' +
-      '<li class="s-list-callout">出てきた文章に「もっと〇〇にして」と追加指示する</li>' +
-      '<li class="s-list-callout">わからないことはAI自身に聞けば教えてくれる</li>' +
-      '<li class="s-list-arrow">この流れが「AIを使い倒す」の基本パターン</li>' +
-      '</ul></div></section>';
-  }
-
-  /* --- PART 08 --- */
-
-  function slide77() {
-    return '<section class="slide slide-section" data-section="part8" data-title="PART 08" data-notes="">' +
-      '<div class="slide-content"><div class="s-section-accent-bar"></div>' +
-      '<div class="s-section-chapter">PART 08</div>' +
-      '<h1 class="s-section-title">今日からの<br>アクションプラン</h1>' +
-      '<p class="s-section-lead">「明日もやる」を仕組みにする</p></div></section>';
-  }
-
-  function slide78() {
-    return '<section class="slide" data-section="part8" data-title="今日やること3つ" data-notes="今日帰ったらすぐにやること3つを決めておきましょう。目的を決める、コピペする、AIに聞く。この3ステップが今日の宿題です。">' +
-      H('今日やること — 3ステップ') +
-      '<div class="slide-content"><div class="s-steps">' +
-      '<div class="s-step-row"><div class="s-step-num">①</div><div><div class="s-step-text"><strong>目的を決める</strong> — 自分がAIで何をしたいか、ざっくり考える</div></div></div>' +
-      '<div class="s-step-row"><div class="s-step-num">②</div><div><div class="s-step-text"><strong>コピペする</strong> — お手元の資料のプロンプトをそのまま貼り付ける</div></div></div>' +
-      '<div class="s-step-row"><div class="s-step-num">③</div><div><div class="s-step-text"><strong>AIに聞く</strong> — 使い方がわからなければ、そのままAIにおしゃべり</div></div></div>' +
-      '</div>' +
-      '<ul class="s-list" style="margin-top:16px"><li class="s-list-callout">細かい説明や専門用語は不要。触りながら慣れていきましょう！</li></ul>' +
-      '</div></section>';
-  }
-
-  function slide79() {
-    return '<section class="slide" data-section="part8" data-title="今週の目標" data-notes="今週1週間の目標を決めておきましょう。毎日何かひとつ、AIにやらせてみることです。メール、SNS投稿、議事録、何でも構いません。1週間続けると驚くほど慣れてきます。">' +
-      H('今週の目標 — 毎日ひとつAIにやらせてみる') +
-      '<div class="slide-content"><ul class="s-list">' +
-      '<li class="s-list-callout">1日1回、何かひとつAIに任せてみる</li>' +
-      '<li class="s-list-arrow">月：今日書く予定のメールをAIに下書きさせる</li>' +
-      '<li class="s-list-arrow">火：SNS投稿のアイデアをAIに出してもらう</li>' +
-      '<li class="s-list-arrow">水：議事録や報告書をAIに整理させる</li>' +
-      '<li class="s-list-arrow">木・金：自分なりに応用してみる</li>' +
-      '<li class="s-list-head">→ 1週間続けると驚くほど自然に使えるようになる</li>' +
-      '</ul></div></section>';
-  }
-
-  function slide80() {
-    return '<section class="slide" data-section="part8" data-title="習慣化の3つのコツ" data-notes="AIを習慣化するための3つのコツです。ハードルを下げる、毎日同じ時間に使う、そして良かった体験を記録する。特に最初は完璧を求めず、とにかく触れることが大切です。">' +
-      H('習慣化の3つのコツ') +
-      '<div class="slide-content"><div class="s-steps">' +
-      '<div class="s-step-row"><div class="s-step-num">①</div><div><div class="s-step-text"><strong>ハードルを下げる</strong> — 「完璧な文章」ではなく「下書き」を作るだけでOK</div></div></div>' +
-      '<div class="s-step-row"><div class="s-step-num">②</div><div><div class="s-step-text"><strong>毎日同じシーンで使う</strong> — 朝のメールチェック時、夕方のSNS投稿時など</div></div></div>' +
-      '<div class="s-step-row"><div class="s-step-num">③</div><div><div class="s-step-text"><strong>良かった体験を記録する</strong> — 「これが便利だった！」をメモしておく</div></div></div>' +
-      '</div>' +
-      '<ul class="s-list" style="margin-top:16px"><li class="s-list-callout">習慣化の敵は「完璧主義」。まず触れることが最優先</li></ul>' +
-      '</div></section>';
-  }
-
-  function slide81() {
-    return '<section class="slide" data-section="part8" data-title="スタッフへの展開方法" data-notes="自分がある程度使えるようになったらスタッフへの展開を考えましょう。まず自分が使いこなせていることが前提です。AIに興味を持っているスタッフ1人に教えて、その人に他のスタッフへ広げてもらう方法がうまくいきます。">' +
-      H('スタッフへの展開方法') +
-      '<div class="slide-content"><div class="s-steps">' +
-      '<div class="s-step-row"><div class="s-step-num">①</div><div><div class="s-step-text">まず自分が使い方を覚える（今日がそのスタート）</div></div></div>' +
-      '<div class="s-step-row"><div class="s-step-num">②</div><div><div class="s-step-text">AIに興味がありそうなスタッフ1人に「一緒に使ってみよう」と声をかける</div></div></div>' +
-      '<div class="s-step-row"><div class="s-step-num">③</div><div><div class="s-step-text">その人を「AI担当」にして、チームへの橋渡しをしてもらう</div></div></div>' +
-      '</div>' +
-      '<ul class="s-list" style="margin-top:16px"><li class="s-list-callout">「1人の成功事例」が最強の社内説得材料になる</li></ul>' +
-      '</div></section>';
-  }
-
-  function slide82() {
-    return '<section class="slide" data-section="part8" data-title="プロンプトノートを作る" data-notes="今日から始めてほしいのが、プロンプトノートの作成です。使ったプロンプトを貯めていくノートです。Googleドキュメント、メモ帳、ノート何でも構いません。まずひとつ、今日体験したプロンプトを保存することから始めましょう。">' +
-      H('今日から始める「プロンプトノート」') +
-      '<div class="slide-content"><ul class="s-list">' +
-      '<li class="s-list-callout">使ったプロンプトを貯めていく自分専用ノートを作る</li>' +
-      '<li class="s-list-arrow">ツール：Googleドキュメント・メモ帳・Notion・スプレッドシート何でもOK</li>' +
-      '<li class="s-list-arrow">書く内容：プロンプト本文 + 用途 + うまくいったポイント</li>' +
-      '<li class="s-list-head">→ まず今日体験したプロンプトを1つ保存することから</li>' +
-      '<li class="s-list-sub">→ 積み上げると「あなただけのAI活用資産」になる</li>' +
-      '</ul></div></section>';
-  }
-
-  function slide83() {
-    return '<section class="slide slide-metric" data-section="part8" data-title="3ヶ月後のビジョン" data-notes="今日からAIを使い続けると、3ヶ月後には劇的に変わっています。定型業務の時間が減り、その分をお客様対応や事業成長に使えるようになります。今日の一歩が3ヶ月後の大きな差につながります。">' +
-      '<div class="slide-content slide-content-center">' +
-      '<p class="s-metric-lead">今日からAIを使い続けると、3ヶ月後に…</p>' +
-      '<div class="s-metric-value">週5時間<span style="font-size:0.3em">が</span>浮く</div>' +
-      '<p class="s-metric-desc">その時間をお客様対応・商品開発・スタッフ育成に<br>再投資できるようになる</p>' +
-      '<p class="s-metric-source">実践者の平均体感値（参考）</p>' +
-      '</div></section>';
-  }
-
-  function slide84() {
-    return '<section class="slide" data-section="part8" data-title="AI活用の費用対効果" data-notes="ChatGPTの有料プランは月3000円程度です。週5時間の時間削減と考えると、時給換算で十分なコストパフォーマンスです。まず無料プランから始めて、使い込んでから有料を検討することをお勧めします。">' +
-      H('AI活用の費用対効果') +
-      '<div class="slide-content"><div class="s-compare">' +
-      '<div class="s-compare-col neutral"><div class="s-compare-badge">コスト</div>' +
-      '<div class="s-compare-title">無料〜月3,000円程度</div>' +
-      '<ul class="s-compare-items"><li>ChatGPT無料版：機能制限あり</li><li>ChatGPT Plus：約3,000円/月</li><li>Gemini：Googleアカウントで無料</li></ul></div>' +
-      '<div class="s-compare-col positive"><div class="s-compare-badge">リターン</div>' +
-      '<div class="s-compare-title">週3〜5時間の削減</div>' +
-      '<ul class="s-compare-items"><li>メール作成時間の削減</li><li>SNS投稿の時間削減</li><li>文章作成全般の効率化</li></ul></div>' +
-      '</div>' +
-      '<ul class="s-list" style="margin-top:12px"><li class="s-list-callout">まず無料版から。使いこなせてから有料を検討</li></ul>' +
-      '</div></section>';
-  }
-
-  function slide85() {
-    return '<section class="slide" data-section="part8" data-title="経営者のAI習慣" data-notes="AIを使いこなす経営者に共通しているのは、毎日少しずつ使い続けているという習慣です。大きな変革より、小さな習慣の積み重ねが大切です。今日の一歩を続けることが、半年後の大きな差になります。">' +
-      H('AI活用が定着している経営者の習慣') +
-      '<div class="slide-content"><ul class="s-list">' +
-      '<li class="s-list-callout">毎日何かひとつ、AIにやらせてみる</li>' +
-      '<li class="s-list-arrow">良かったプロンプトは即座に保存する</li>' +
-      '<li class="s-list-arrow">スタッフに「こんな使い方があるよ」と共有し続ける</li>' +
-      '<li class="s-list-arrow">3ヶ月に1回、プロンプトライブラリを棚卸しする</li>' +
-      '<li class="s-list-head">→ 大きな変革より「小さな習慣」が最強</li>' +
-      '</ul></div></section>';
-  }
-
-  function slide86() {
-    return '<section class="slide" data-section="part8" data-title="PART08 まとめ" data-notes="PART08のまとめです。今日やること3つ、目的を決める・コピペする・AIに聞く。これを今日帰ったらすぐ実行してください。プロンプトノートを作って、毎日少しずつ積み上げていきましょう。">' +
-      H('PART 08 まとめ') +
-      '<div class="slide-content"><ul class="s-list">' +
-      '<li class="s-list-callout">今日帰ったらすぐ：目的を決める → コピペする → AIに聞く</li>' +
-      '<li class="s-list-callout">今週中に：プロンプトノートを作り、毎日1つ保存する</li>' +
-      '<li class="s-list-callout">来月中に：AI担当スタッフを1人決めて一緒に使い始める</li>' +
-      '<li class="s-list-arrow">小さく始めて、毎日続ける。それだけでいい</li>' +
-      '</ul></div></section>';
-  }
-
-  /* --- まとめ・CTA --- */
-
-  function slide87() {
-    return '<section class="slide slide-section" data-section="closing" data-title="まとめ" data-notes="">' +
-      '<div class="slide-content"><div class="s-section-accent-bar"></div>' +
-      '<div class="s-section-chapter">CLOSING</div>' +
-      '<h1 class="s-section-title">まとめ &amp;<br>次のステップ</h1>' +
-      '<p class="s-section-lead">今日から始まる、あなたのAI活用</p></div></section>';
-  }
-
-  function slide88() {
-    return '<section class="slide" data-section="closing" data-title="今日のおさらい" data-notes="今日学んだことを3つにまとめます。プロンプトはお願いのお手紙でコピペだけでいい、文脈の部分を自分用に書き換えるだけでカスタマイズできる、そしてわからなければAI自身に聞けば教えてくれる。この3点が今日の核心です。">' +
-      H('今日のおさらい — 3つのポイント') +
-      '<div class="slide-content"><ul class="s-list">' +
-      '<li class="s-list-callout">① プロンプト＝お願いのお手紙。必要なスキルはコピペだけ</li>' +
-      '<li class="s-list-callout">② 文脈（業種・商品・状況）の部分を自分用に書き換えるだけ</li>' +
-      '<li class="s-list-callout">③ わからなければ「これどう使えばいい？」とAI自身に聞く</li>' +
-      '<li class="s-list-arrow">今日この3つを持って帰ってください</li>' +
-      '</ul></div></section>';
-  }
-
-  function slide89() {
-    return '<section class="slide" data-section="closing" data-title="宝の持ち腐れから使い倒しへ" data-notes="今日の前と後では何かが変わりましたね。もらったプロンプトが宝の持ち腐れだったものが、今日から使い倒せる強力な道具になりました。あとはやるだけです。">' +
-      H('宝の持ち腐れ → 宝の使い倒しへ') +
-      '<div class="slide-content"><div class="s-compare">' +
-      '<div class="s-compare-col negative"><div class="s-compare-badge">今日の前</div>' +
-      '<div class="s-compare-title">宝の持ち腐れ</div>' +
-      '<ul class="s-compare-items"><li>呪文みたいで怖かった</li><li>どこに入力すればいいかわからなかった</li><li>使わないままだった</li></ul></div>' +
-      '<div class="s-compare-col positive"><div class="s-compare-badge">今日の後</div>' +
-      '<div class="s-compare-title">宝の使い倒し</div>' +
-      '<ul class="s-compare-items"><li>コピペするだけでいい</li><li>対話思考で気軽に使える</li><li>今日から毎日使える！</li></ul></div>' +
+    return '<section class="slide" data-section="qa" data-title="Q⑤ 間違えてもいい？" data-notes="間違えたプロンプトを送ってしまったらどうなりますか？という質問はよく受けます。大丈夫です。何も壊れません。AIは怒りません。新しいチャットを開けばリセットできます。むしろ失敗した方が、次どう改善すればいいかがわかる。失敗は最高の教材です。">' +
+      H('Q. 間違えたらどうなる？') +
+      '<div class="slide-content">' +
+      '<div class="s-point-list">' +
+      '<div class="s-point-row"><div class="s-point-badge">A</div><div class="s-point-content"><div class="s-point-title">何も壊れません。AIは絶対に怒りません。</div><div class="s-point-desc">新しいチャットを開けばいつでもリセット完了</div></div></div>' +
+      '<div class="s-point-row"><div class="s-point-badge">コツ</div><div class="s-point-content"><div class="s-point-title">失敗は最高の教材</div><div class="s-point-desc">「なぜうまくいかなかった？」と気づくことが上達の近道</div></div></div>' +
+      '<div class="s-point-row"><div class="s-point-badge">合言葉</div><div class="s-point-content"><div class="s-point-title">「とりあえずコピペしてみる」が最強の一手</div></div></div>' +
       '</div></div></section>';
   }
 
-  function slide90() {
-    return '<section class="slide slide-quote" data-section="closing" data-title="名言" data-notes="最後にこの言葉を。百聞は一見に如かず。今日実際に触れたことが、どんな説明よりも価値があります。">' +
-      '<div class="slide-content slide-content-center">' +
-      '<blockquote class="s-quote">百聞は一見に如かず。<br>さあ、AIとおしゃべりしてみましょう！</blockquote>' +
-      '</div></section>';
-  }
-
-  function slide91() {
-    return '<section class="slide slide-metric" data-section="closing" data-title="コピペ1回で変わること" data-notes="コピペひとつの積み重ねが、半年後には大きな差になります。始めるなら今日。まずひとつ、やってみましょう。">' +
-      '<div class="slide-content slide-content-center">' +
-      '<p class="s-metric-lead">コピペひとつの積み重ねが</p>' +
-      '<div class="s-metric-value">半年後<span style="font-size:0.3em">の</span>差</div>' +
-      '<p class="s-metric-desc">始めた人と、始めなかった人の差は<br>半年で取り返せないほど広がる</p>' +
-      '<p class="s-metric-source">AI活用実践者の実感</p>' +
-      '</div></section>';
-  }
-
-  function slide92() {
-    return '<section class="slide" data-section="closing" data-title="次のステップ" data-notes="今日の次のステップについてお伝えします。まず今日体験したことを明日も続けること。そして1ヶ月後にはプロンプトノートに10個以上のプロンプトが溜まっているはずです。その頃には自信を持ってAIを使いこなせるようになっています。">' +
-      H('次のステップ') +
-      '<div class="slide-content"><div class="s-steps">' +
-      '<div class="s-step-row"><div class="s-step-num">今日</div><div><div class="s-step-text">帰宅後に1回、今日のプロンプトを使ってみる</div></div></div>' +
-      '<div class="s-step-row"><div class="s-step-num">今週</div><div><div class="s-step-text">プロンプトノートを作り、毎日1つ保存する</div></div></div>' +
-      '<div class="s-step-row"><div class="s-step-num">来月</div><div><div class="s-step-text">プロンプトノートに10個以上が溜まり、スタッフ1人に展開できている</div></div></div>' +
-      '</div></div></section>';
-  }
-
-  function slide93() {
-    return '<section class="slide" data-section="closing" data-title="AI導入支援サービス" data-notes="有限会社アートソウルでは、今日学んだことをさらに深めたい方、自社に合ったプロンプトを一緒に作りたい方、スタッフへの展開を支援してほしい方向けに、個別のAI導入支援サービスを提供しています。">' +
-      H('有限会社アートソウル — AI導入支援サービス') +
-      '<div class="slide-content"><ul class="s-list">' +
-      '<li class="s-list-callout">今日の内容をさらに深めたい方へ</li>' +
-      '<li class="s-list-arrow">自社専用プロンプトライブラリの構築支援</li>' +
-      '<li class="s-list-arrow">スタッフへのAI活用研修・ワークショップ</li>' +
-      '<li class="s-list-arrow">業務フロー全体へのAI組み込み支援</li>' +
-      '<li class="s-list-arrow">個別相談・伴走サポート</li>' +
-      '<li class="s-list-head">→ 「一緒にやる」ことで確実に定着させます</li>' +
-      '</ul></div></section>';
-  }
-
-  function slide94() {
-    return '<section class="slide" data-section="closing" data-title="個別相談のご案内" data-notes="今日の参加者の方には、個別相談の機会を設けています。自分のビジネスにどう使えるか、もっと具体的に知りたい方はぜひご相談ください。お気軽にどうぞ。">' +
-      H('個別相談のご案内') +
-      '<div class="slide-content"><ul class="s-list">' +
-      '<li class="s-list-callout">「自分のビジネスにどう使えばいい？」という方へ</li>' +
-      '<li class="s-list-arrow">今日の参加者限定で個別相談を受け付けています</li>' +
-      '<li class="s-list-arrow">業種・課題に合わせた具体的なプロンプトをご提案</li>' +
-      '<li class="s-list-arrow">オンライン・訪問どちらにも対応</li>' +
-      '<li class="s-list-head">→ セミナー後のアンケートにご記入ください</li>' +
-      '</ul></div></section>';
-  }
-
-  function slide95() {
-    return '<section class="slide" data-section="closing" data-title="今日の宿題" data-notes="今日の宿題を3つお伝えします。帰ったらすぐに今日体験したプロンプトをひとつ使ってみる、プロンプトノートを作る、そして一番困っている業務をAIに試してみる。この3つだけでOKです。">' +
-      H('今日の宿題 — 3つのアクション') +
-      '<div class="slide-content"><div class="s-steps">' +
-      '<div class="s-step-row"><div class="s-step-num">宿題1</div><div><div class="s-step-text">帰ったらすぐに今日体験したプロンプトをひとつ実際に使ってみる</div></div></div>' +
-      '<div class="s-step-row"><div class="s-step-num">宿題2</div><div><div class="s-step-text">プロンプトノートを作り、今日使ったプロンプトを1つ保存する</div></div></div>' +
-      '<div class="s-step-row"><div class="s-step-num">宿題3</div><div><div class="s-step-text">自分が一番困っている業務をAIに試してみる（失敗してもOK！）</div></div></div>' +
-      '</div>' +
-      '<ul class="s-list" style="margin-top:16px"><li class="s-list-callout">この3つだけ。完璧じゃなくていい。まず動くことが大事</li></ul>' +
-      '</div></section>';
-  }
-
-  function slide96() {
-    return '<section class="slide" data-section="closing" data-title="よくある質問" data-notes="最後によくある質問にお答えします。費用はかかりますか？無料版から始めてOKです。スマホでも使えますか？使えます。英語が必要ですか？日本語で大丈夫です。間違えたら怒られますか？怒られません。失敗してもリセットできます。">' +
-      H('よくある質問') +
-      '<div class="slide-content"><ul class="s-list">' +
-      '<li class="s-list-head">Q. 費用はかかりますか？</li>' +
-      '<li class="s-list-sub">→ まず無料版で十分。慣れてから有料を検討すればOK</li>' +
-      '<li class="s-list-head">Q. スマホでも使えますか？</li>' +
-      '<li class="s-list-sub">→ 使えます。アプリをインストールすれば外出先でも活用可能</li>' +
-      '<li class="s-list-head">Q. 英語が必要ですか？</li>' +
-      '<li class="s-list-sub">→ 日本語で大丈夫です。今日のデモでも全部日本語でした</li>' +
-      '<li class="s-list-head">Q. 間違えたら怒られますか？</li>' +
-      '<li class="s-list-sub">→ 怒られません。失敗してもリセットできます。何度でも試せます</li>' +
-      '</ul></div></section>';
-  }
-
-  function slide97() {
-    return '<section class="slide" data-section="closing" data-title="参加者同士でシェア" data-notes="せっかくなので、今日学んで気づいたことをお隣の方と1分間シェアしてみましょう。自分の業種でどう使えそうか、一番試したいことは何かを話してみてください。">' +
-      H('参加者同士でシェアしましょう') +
-      '<div class="slide-content"><ul class="s-list">' +
-      '<li class="s-list-callout">お隣の方と1分間、気づきをシェアしてください</li>' +
-      '<li class="s-list-arrow">「自分の業種でどう使えそうか」</li>' +
-      '<li class="s-list-arrow">「今日一番試してみたいことは何か」</li>' +
-      '<li class="s-list-arrow">「どんなプロンプトを最初に作ってみたいか」</li>' +
-      '<li class="s-list-head">→ 話すことで「やること」がより具体的になります</li>' +
-      '</ul></div></section>';
-  }
-
-  function slide98() {
-    return '<section class="slide" data-section="closing" data-title="連絡先・SNS" data-notes="今日のセミナーに関するご質問や、個別相談のご希望がある方はお気軽にご連絡ください。SNSでも情報発信していますので、フォローしていただけると嬉しいです。">' +
-      H('有限会社アートソウル — 連絡先') +
-      '<div class="slide-content"><ul class="s-list">' +
-      '<li class="s-list-callout">今日の内容に関するご質問・ご相談はお気軽に</li>' +
-      '<li class="s-list-arrow">担当：上村桂右（うえむら けいすけ）</li>' +
-      '<li class="s-list-arrow">メール：uemura@artsoul.jp</li>' +
-      '<li class="s-list-arrow">AI活用のヒント・事例を定期的に発信しています</li>' +
-      '<li class="s-list-head">→ アンケートにご記入いただいた方に資料をお送りします</li>' +
-      '</ul></div></section>';
-  }
-
-  function slide99() {
-    return '<section class="slide slide-impact" data-section="closing" data-title="クロージング" data-notes="最後のメッセージです。百聞は一見に如かず。今日PCを開いて、実際に試したあなたはもう始まっています。続けることが唯一のコツです。">' +
-      '<div class="slide-content slide-content-center">' +
-      '<div class="s-impact-tag">KEEP GOING</div>' +
-      '<p class="s-impact-main">続けることが、<br>唯一のコツ。</p>' +
-      '</div></section>';
-  }
-
-  function slide100() {
-    return '<section class="slide slide-cover" data-section="closing" data-title="ありがとうございました" data-notes="本日はご参加いただきありがとうございました。今日から少しずつAIを使い倒していきましょう。またお会いしましょう！">' +
-      '<div class="slide-cover-bar"><div class="slide-cover-tag">有限会社アートソウル AI導入支援事業</div>' +
-      '<h1 class="slide-cover-title">ありがとうございました！</h1></div>' +
-      '<div class="slide-cover-body"><p class="slide-cover-sub">まずコピペひとつ。今日から始めましょう。</p>' +
-      '<div class="slide-cover-meta">uemura@artsoul.jp ｜ 有限会社アートソウル</div></div></section>';
-  }
-
-  /* ===================== REGISTER ===================== */
-
+  /* ===================================================
+     REGISTER
+     =================================================== */
   window.SLIDES = [
     slide01, slide02, slide03, slide04,
-    slide05, slide06, slide07, slide08, slide09, slide10,
-    slide11, slide12, slide13, slide14,
-    slide15, slide16, slide17, slide18, slide19, slide20,
-    slide21, slide22, slide23, slide24,
-    slide25, slide26, slide27, slide28, slide29, slide30,
-    slide31, slide32, slide33, slide34, slide35, slide36, slide37,
-    slide38, slide39, slide40, slide41, slide42, slide43,
-    slide44, slide45, slide46, slide47, slide48,
-    slide49, slide50,
-    slide51, slide52, slide53, slide54, slide55, slide56, slide57,
-    slide58, slide59, slide60, slide61, slide62, slide63,
-    slide64, slide65, slide66, slide67,
-    slide68, slide69, slide70, slide71, slide72, slide73,
-    slide74, slide75, slide76,
-    slide77, slide78, slide79, slide80, slide81, slide82,
-    slide83, slide84, slide85, slide86,
-    slide87, slide88, slide89, slide90, slide91, slide92,
-    slide93, slide94, slide95, slide96, slide97, slide98,
-    slide99, slide100
+    slide05, slide06, slide07,
+    slide08, slide09, slide10, slide11, slide12, slide13, slide14, slide15, slide16,
+    slide17, slide18, slide19, slide20, slide21, slide22, slide23, slide24, slide25, slide26,
+    slide27, slide28, slide29, slide30, slide31, slide32, slide33, slide34, slide35, slide36, slide37, slide38,
+    slide39, slide40, slide41, slide42, slide43, slide44, slide45, slide46,
+    slide47, slide48, slide49, slide50, slide51, slide52, slide53, slide54, slide55, slide56, slide57,
+    slide58, slide59, slide60, slide61, slide62, slide63
   ];
 
 })();

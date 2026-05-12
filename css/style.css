@@ -1339,3 +1339,66 @@ body.edit-mode .slide.active:focus-within {
     overflow: hidden;
   }
 }
+
+/* =============================================
+   COMPARE — negative column (追加)
+   ============================================= */
+.s-compare-col.negative {
+  background: #FFF4F4;
+  border: .15cqw solid #FFCCCC;
+}
+.negative .s-compare-badge  { background: #c0392b; color: #fff; }
+.negative .s-compare-title  { color: #c0392b; }
+.negative .s-compare-items li::before { color: #c0392b; }
+
+/* =============================================
+   CHAT BUBBLES  (チャット会話図)
+   ============================================= */
+.s-chat {
+  display: flex;
+  flex-direction: column;
+  gap: .7cqw;
+  padding: .5cqw 0;
+}
+.s-chat-row {
+  display: flex;
+  gap: .7cqw;
+  align-items: flex-start;
+}
+.s-chat-row.user { flex-direction: row-reverse; }
+
+.s-chat-avatar {
+  flex-shrink: 0;
+  width: 2.5cqw;
+  height: 2.5cqw;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.3cqw;
+}
+.s-chat-row.user  .s-chat-avatar { background: var(--c-primary); }
+.s-chat-row.ai    .s-chat-avatar { background: var(--c-accent-blue); }
+
+.s-chat-bubble {
+  max-width: 68%;
+  padding: .65cqw 1.1cqw;
+  font-size: calc(1.55cqw * var(--tz));
+  line-height: 1.55;
+}
+.s-chat-row.user .s-chat-bubble {
+  background: var(--c-primary);
+  color: #fff;
+  border-radius: 12px 2px 12px 12px;
+}
+.s-chat-row.ai .s-chat-bubble {
+  background: #E8F4FF;
+  color: #333;
+  border-radius: 2px 12px 12px 12px;
+}
+.s-chat-name {
+  font-size: calc(1.05cqw * var(--tz));
+  font-weight: 700;
+  color: var(--c-text-sub);
+  margin-bottom: .2cqw;
+}
